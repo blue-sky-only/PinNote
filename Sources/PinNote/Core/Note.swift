@@ -19,6 +19,21 @@ struct NoteFrame: Codable, Equatable {
     var height: Double
 
     static let `default` = NoteFrame(x: 120, y: 120, width: 320, height: 360)
+
+    init(x: Double = 120, y: Double = 120, width: Double = 320, height: Double = 360) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        x = try container.decodeIfPresent(Double.self, forKey: .x) ?? Self.default.x
+        y = try container.decodeIfPresent(Double.self, forKey: .y) ?? Self.default.y
+        width = try container.decodeIfPresent(Double.self, forKey: .width) ?? Self.default.width
+        height = try container.decodeIfPresent(Double.self, forKey: .height) ?? Self.default.height
+    }
 }
 
 /// 单个便签的完整状态。
@@ -41,5 +56,17 @@ struct Note: Codable, Equatable {
         self.color = color
         self.isPinned = isPinned
         self.frame = frame
+    }
+
+    /// 兼容缺少字段的旧配置文件：缺失字段回退到默认值。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
+        fontSize = FontSizePolicy.clamp(
+            try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? 14
+        )
+        color = try container.decodeIfPresent(NoteColor.self, forKey: .color) ?? .yellow
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+        frame = try container.decodeIfPresent(NoteFrame.self, forKey: .frame) ?? .default
     }
 }

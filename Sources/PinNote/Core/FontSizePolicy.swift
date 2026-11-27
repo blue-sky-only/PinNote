@@ -7,10 +7,11 @@ enum FontSizePolicy {
     static let step = 2.0
 
     static func clamp(_ value: Double) -> Double {
-        value
+        Swift.min(Swift.max(value, min), max)
     }
 
+    /// 按步数增减字号，结果始终被钳制在允许范围内。
     static func adjust(_ value: Double, by steps: Int) -> Double {
-        value
+        clamp(value + Double(steps) * step)
     }
 }
