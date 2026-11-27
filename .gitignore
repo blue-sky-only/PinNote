@@ -1,0 +1,22 @@
+# Xcode 构建产物
+build/
+DerivedData/
+*.xcuserdatad/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.xcarchive
+
+# Swift Package Manager
+.build/
+Packages/
+Package.resolved
+
+# 系统文件
+.DS_Store
+*.swp
+
+# 本地配置覆盖
+xcuserdata/

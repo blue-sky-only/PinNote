@@ -1,0 +1,426 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D00000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000001 /* AppDelegate.swift */; };
+		D00000000000000000000002 /* Note.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000003 /* Note.swift */; };
+		D00000000000000000000003 /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000004 /* NoteStore.swift */; };
+		D00000000000000000000004 /* PinPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000005 /* PinPolicy.swift */; };
+		D00000000000000000000005 /* FontSizePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000006 /* FontSizePolicy.swift */; };
+		D00000000000000000000006 /* PasteGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000007 /* PasteGuard.swift */; };
+		D00000000000000000000007 /* NoteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000008 /* NoteViewModel.swift */; };
+		D00000000000000000000008 /* NoteWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000009 /* NoteWindowController.swift */; };
+		D00000000000000000000009 /* PlainTextTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0000000000000000000000A /* PlainTextTextView.swift */; };
+		D0000000000000000000000A /* LoginItemService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0000000000000000000000B /* LoginItemService.swift */; };
+		D0000000000000000000000B /* NoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0000000000000000000000C /* NoteView.swift */; };
+		D0000000000000000000000C /* PlainTextEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0000000000000000000000D /* PlainTextEditor.swift */; };
+		D0000000000000000000010 /* NoteStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000010 /* NoteStoreTests.swift */; };
+		D0000000000000000000011 /* PinPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000011 /* PinPolicyTests.swift */; };
+		D0000000000000000000012 /* FontSizePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000012 /* FontSizePolicyTests.swift */; };
+		D0000000000000000000013 /* PasteGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000013 /* PasteGuardTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		I00000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B00000000000000000000001;
+			remoteInfo = PinNote;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		C00000000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C00000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C00000000000000000000003 /* Note.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Note.swift; sourceTree = "<group>"; };
+		C00000000000000000000004 /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
+		C00000000000000000000005 /* PinPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinPolicy.swift; sourceTree = "<group>"; };
+		C00000000000000000000006 /* FontSizePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizePolicy.swift; sourceTree = "<group>"; };
+		C00000000000000000000007 /* PasteGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteGuard.swift; sourceTree = "<group>"; };
+		C00000000000000000000008 /* NoteViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteViewModel.swift; sourceTree = "<group>"; };
+		C00000000000000000000009 /* NoteWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteWindowController.swift; sourceTree = "<group>"; };
+		C0000000000000000000000A /* PlainTextTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlainTextTextView.swift; sourceTree = "<group>"; };
+		C0000000000000000000000B /* LoginItemService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemService.swift; sourceTree = "<group>"; };
+		C0000000000000000000000C /* NoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteView.swift; sourceTree = "<group>"; };
+		C0000000000000000000000D /* PlainTextEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlainTextEditor.swift; sourceTree = "<group>"; };
+		C00000000000000000000010 /* NoteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStoreTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000011 /* PinPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinPolicyTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000012 /* FontSizePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizePolicyTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000013 /* PasteGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteGuardTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000020 /* PinNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PinNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000021 /* PinNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F00000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F00000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E00000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				E00000000000000000000002 /* Sources */,
+				E00000000000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E00000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				E00000000000000000000003 /* PinNote */,
+				E00000000000000000000008 /* PinNoteTests */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000003 /* PinNote */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000001 /* AppDelegate.swift */,
+				C00000000000000000000002 /* Info.plist */,
+				E00000000000000000000004 /* Core */,
+				E00000000000000000000005 /* AppKitBridge */,
+				E00000000000000000000006 /* Services */,
+				E00000000000000000000007 /* UI */,
+			);
+			path = PinNote;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000004 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000003 /* Note.swift */,
+				C00000000000000000000004 /* NoteStore.swift */,
+				C00000000000000000000005 /* PinPolicy.swift */,
+				C00000000000000000000006 /* FontSizePolicy.swift */,
+				C00000000000000000000007 /* PasteGuard.swift */,
+				C00000000000000000000008 /* NoteViewModel.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000005 /* AppKitBridge */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000009 /* NoteWindowController.swift */,
+				C0000000000000000000000A /* PlainTextTextView.swift */,
+			);
+			path = AppKitBridge;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000006 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				C0000000000000000000000B /* LoginItemService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000007 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				C0000000000000000000000C /* NoteView.swift */,
+				C0000000000000000000000D /* PlainTextEditor.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000008 /* PinNoteTests */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000010 /* NoteStoreTests.swift */,
+				C00000000000000000000011 /* PinPolicyTests.swift */,
+				C00000000000000000000012 /* FontSizePolicyTests.swift */,
+				C00000000000000000000013 /* PasteGuardTests.swift */,
+			);
+			path = PinNoteTests;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000020 /* PinNote.app */,
+				C00000000000000000000021 /* PinNoteTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B00000000000000000000001 /* PinNote */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = G00000000000000000000002 /* Build configuration list for PBXNativeTarget "PinNote" */;
+			buildPhases = (
+				F00000000000000000000001 /* Sources */,
+				F00000000000000000000002 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PinNote;
+			productName = PinNote;
+			productReference = C00000000000000000000020 /* PinNote.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B00000000000000000000002 /* PinNoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = G00000000000000000000003 /* Build configuration list for PBXNativeTarget "PinNoteTests" */;
+			buildPhases = (
+				F00000000000000000000004 /* Sources */,
+				F00000000000000000000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				I00000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = PinNoteTests;
+			productName = PinNoteTests;
+			productReference = C00000000000000000000021 /* PinNoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					B00000000000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					B00000000000000000000002 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = B00000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = G00000000000000000000001 /* Build configuration list for PBXProject "PinNote" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh_CN,
+				en,
+			);
+			mainGroup = E00000000000000000000001;
+			productRefGroup = E00000000000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B00000000000000000000001 /* PinNote */,
+				B00000000000000000000002 /* PinNoteTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F00000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D00000000000000000000001 /* AppDelegate.swift in Sources */,
+				D00000000000000000000002 /* Note.swift in Sources */,
+				D00000000000000000000003 /* NoteStore.swift in Sources */,
+				D00000000000000000000004 /* PinPolicy.swift in Sources */,
+				D00000000000000000000005 /* FontSizePolicy.swift in Sources */,
+				D00000000000000000000006 /* PasteGuard.swift in Sources */,
+				D00000000000000000000007 /* NoteViewModel.swift in Sources */,
+				D00000000000000000000008 /* NoteWindowController.swift in Sources */,
+				D00000000000000000000009 /* PlainTextTextView.swift in Sources */,
+				D0000000000000000000000A /* LoginItemService.swift in Sources */,
+				D000000000000000000000B /* NoteView.swift in Sources */,
+				D000000000000000000000C /* PlainTextEditor.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F00000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0000000000000000000010 /* NoteStoreTests.swift in Sources */,
+				D0000000000000000000011 /* PinPolicyTests.swift in Sources */,
+				D0000000000000000000012 /* FontSizePolicyTests.swift in Sources */,
+				D0000000000000000000013 /* PasteGuardTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		I00000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B00000000000000000000001 /* PinNote */;
+			targetProxy = I00000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		H00000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		H00000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		H00000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/PinNote/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pinote.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		H00000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Sources/PinNote/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pinote.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		H00000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pinote.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PinNote.app/Contents/MacOS/PinNote";
+			};
+			name = Debug;
+		};
+		H00000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pinote.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PinNote.app/Contents/MacOS/PinNote";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		G00000000000000000000001 /* Build configuration list for PBXProject "PinNote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H00000000000000000000001 /* Debug */,
+				H00000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		G00000000000000000000002 /* Build configuration list for PBXNativeTarget "PinNote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H00000000000000000000003 /* Debug */,
+				H00000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		G00000000000000000000003 /* Build configuration list for PBXNativeTarget "PinNoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H00000000000000000000005 /* Debug */,
+				H00000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}
