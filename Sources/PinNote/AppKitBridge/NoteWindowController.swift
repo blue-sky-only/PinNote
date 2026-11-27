@@ -1,3 +1,120 @@
 import AppKit
+import Combine
+import SwiftUI
 
-// 红灯阶段占位，界面层实现时补全。
+extension WindowLayer {
+    /// floating 层级位于所有普通应用窗口之上，同时不遮挡菜单栏与系统弹窗。
+    var nsWindowLevel: NSWindow.Level {
+        switch self {
+        case .normal:
+            return .normal
+        case .floating:
+            return .floating
+        }
+    }
+}
+
+/// 管理便签窗口：层级、拖动、缩放，以及位置尺寸的防抖持久化。
+final class NoteWindowController: NSObject, NSWindowDelegate {
+    private let viewModel: NoteViewModel
+    private let window: NSWindow
+    private let hostingController: NSHostingController<NoteView>
+    private var saveWorkItem: DispatchWorkItem?
+    private var noteObserver: AnyCancellable?
+
+    init(viewModel: NoteViewModel) {
+        self.viewModel = viewModel
+
+        let note = viewModel.note
+        let contentRect = NSRect(
+            x: note.frame.x,
+            y: note.frame.y,
+            width: note.frame.width,
+            height: note.frame.height
+        )
+
+        self.window = NSWindow(
+            contentRect: contentRect,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+
+        let hostingController = NSHostingController(rootView: NoteView(viewModel: viewModel))
+        hostingController.view.wantsLayer = true
+        hostingController.view.layer?.backgroundColor = NSColor.clear.cgColor
+        self.hostingController = hostingController
+
+        super.init()
+
+        window.title = "PinNote"
+        window.isRestorable = false
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = note.color.nsColor
+        window.level = PinPolicy.layer(isPinned: note.isPinned).nsWindowLevel
+        window.delegate = self
+
+        // 用普通容器承载 SwiftUI 视图，避免 hosting 视图的 fitting size 改写窗口尺寸。
+        let container = NSView(frame: contentRect)
+        container.wantsLayer = true
+        hostingController.view.frame = container.bounds
+        hostingController.view.autoresizingMask = [.width, .height]
+        container.addSubview(hostingController.view)
+        window.contentView = container
+        window.contentMinSize = NSSize(width: 280, height: 240)
+
+        noteObserver = viewModel.$note.sink { [weak self] note in
+            guard let self else { return }
+            self.window.backgroundColor = note.color.nsColor
+            self.window.level = PinPolicy.layer(isPinned: note.isPinned).nsWindowLevel
+        }
+    }
+
+    func show() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        // SwiftUI 首轮布局可能改写窗口尺寸，布局结束后恢复持久化的位置与尺寸。
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let frame = self.viewModel.note.frame
+            self.window.setFrame(
+                NSRect(
+                    x: frame.x,
+                    y: frame.y,
+                    width: frame.width,
+                    height: frame.height
+                ),
+                display: true
+            )
+        }
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        scheduleFrameSave()
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        scheduleFrameSave()
+    }
+
+    private func scheduleFrameSave() {
+        saveWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let frame = self.window.frame
+            self.viewModel.updateFrame(
+                NoteFrame(
+                    x: Double(frame.origin.x),
+                    y: Double(frame.origin.y),
+                    width: Double(frame.width),
+                    height: Double(frame.height)
+                )
+            )
+        }
+        saveWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: workItem)
+    }
+}
