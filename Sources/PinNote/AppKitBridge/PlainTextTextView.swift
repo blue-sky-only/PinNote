@@ -58,11 +58,30 @@ enum TextColor: String, CaseIterable {
 /// 便签文本视图：粘贴与拖拽只接受纯文本，但允许通过右键设置粗体和文字颜色。
 final class NoteTextView: NSTextView {
     private var baseFontSize: Double = 14
-    /// 右键菜单与调色盘交互期间冻结的作用范围，避免系统清空选区后误改全文。
-    private var frozenSelectionRange: NSRange?
+    /// 本次右键菜单的作用范围，菜单动作执行或关闭后清除。
+    private var menuTargetRange: NSRange?
+    /// 是否处于右键菜单会话；用于区分“作用范围为 nil”和“没有打开菜单”。
+    private var isMenuSessionActive = false
+    /// 本次调色盘会话的作用范围，调色盘关闭前保持不变。
+    private var colorPanelTargetRange: NSRange?
+    /// 调色盘锁定正文前的交互状态，关闭调色盘后恢复。
+    private var interactionStateBeforeColorPanel: (isEditable: Bool, isSelectable: Bool)?
+    private var toolTipBeforeColorPanel: String?
+    /// 当前接收调色盘回调的视图，避免共享调色盘把颜色写到旧视图。
+    private static weak var activeColorPanelTarget: NoteTextView?
+
+    private var isColorPanelSessionActive: Bool {
+        colorPanelTargetRange != nil
+    }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        if Self.activeColorPanelTarget === self {
+            Self.activeColorPanelTarget = nil
+            let panel = NSColorPanel.shared
+            panel.setTarget(nil)
+            panel.setAction(nil)
+        }
     }
 
     func configure(fontSize: Double) {
@@ -86,17 +105,22 @@ final class NoteTextView: NSTextView {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(colorPanelDidClose(_:)),
-            name: NSColorPanel.willCloseNotification,
-            object: nil
+            name: NSWindow.willCloseNotification,
+            object: NSColorPanel.shared
         )
     }
 
-    /// 调色盘关闭后释放冻结范围，避免影响后续的其他格式操作。
+    /// 调色盘关闭后恢复正文交互并清除会话范围。
     @objc private func colorPanelDidClose(_ notification: Notification) {
-        clearFrozenSelection()
+        endColorPanelSession()
     }
 
     func applyAttributedString(_ attributed: NSAttributedString) {
+        // 外部替换正文时旧范围已失效，先关闭调色盘会话，避免继续向错误位置写色。
+        if isColorPanelSessionActive {
+            NSColorPanel.shared.orderOut(nil)
+            endColorPanelSession()
+        }
         textStorage?.setAttributedString(attributed)
     }
 
@@ -128,16 +152,18 @@ final class NoteTextView: NSTextView {
     }
 
     override func paste(_ sender: Any?) {
-        guard let string = NSPasteboard.general.string(forType: .string) else { return }
+        guard !isColorPanelSessionActive,
+              let string = NSPasteboard.general.string(forType: .string) else { return }
         insertPlainText(string)
     }
 
     override func readSelection(from pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
-        guard PasteGuard.isAllowed(type.rawValue) else { return false }
+        guard !isColorPanelSessionActive, PasteGuard.isAllowed(type.rawValue) else { return false }
         return super.readSelection(from: pboard, type: type)
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !isColorPanelSessionActive else { return [] }
         let hasPlainText = sender.draggingPasteboard.types?.contains(where: {
             PasteGuard.isAllowed($0.rawValue)
         }) == true
@@ -145,9 +171,16 @@ final class NoteTextView: NSTextView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let string = sender.draggingPasteboard.string(forType: .string) else { return false }
+        guard !isColorPanelSessionActive,
+              let string = sender.draggingPasteboard.string(forType: .string) else { return false }
         insertPlainText(string)
         return true
+    }
+
+    override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        // 调色盘打开期间禁止通过输入法或程序化插入绕过锁定。
+        guard !isColorPanelSessionActive else { return }
+        super.insertText(insertString, replacementRange: replacementRange)
     }
 
     private func insertPlainText(_ string: String) {
@@ -161,24 +194,43 @@ final class NoteTextView: NSTextView {
     // MARK: - 右键格式菜单
 
     override func rightMouseDown(with event: NSEvent) {
-        // 每次右键都重新冻结，避免上次未完成的菜单交互残留旧范围。
-        frozenSelectionRange = currentSelectionRange
+        // 调色盘打开期间正文完全锁定；若面板已被系统隐藏则先恢复再处理本次右键。
+        guard canInteractWithText() else { return }
+        menuTargetRange = formattingRange(for: event)
         super.rightMouseDown(with: event)
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? {
-        freezeSelectionIfNeeded()
-        let menu = NSMenu()
+    override func mouseDown(with event: NSEvent) {
+        guard canInteractWithText() else { return }
+        super.mouseDown(with: event)
+    }
 
-        let boldTitle = isSelectedTextBold() ? "取消加粗" : "加粗"
+    override func keyDown(with event: NSEvent) {
+        guard canInteractWithText() else { return }
+        super.keyDown(with: event)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard !isColorPanelSessionActive else { return nil }
+        isMenuSessionActive = true
+        if menuTargetRange == nil {
+            menuTargetRange = formattingRange(for: event)
+        }
+        let menu = NSMenu()
+        menu.delegate = self
+
+        let hasTarget = menuTargetRange != nil
+        let boldTitle = isBold(in: menuTargetRange) ? "取消加粗" : "加粗"
         let boldItem = menu.addItem(
             withTitle: boldTitle,
             action: #selector(toggleBold(_:)),
             keyEquivalent: ""
         )
         boldItem.target = self
+        boldItem.isEnabled = hasTarget
 
         let colorItem = menu.addItem(withTitle: "文字颜色", action: nil, keyEquivalent: "")
+        colorItem.isEnabled = hasTarget
         let submenu = NSMenu()
         for textColor in TextColor.allCases {
             let item = NSMenuItem(
@@ -212,38 +264,110 @@ final class NoteTextView: NSTextView {
         return menu
     }
 
-    /// 当前选区：有选中文字时用选区，否则作用于全文。
-    private var currentSelectionRange: NSRange {
-        let selected = selectedRange()
-        if selected.length > 0 { return selected }
-        return NSRange(location: 0, length: textStorage?.length ?? 0)
+    /// 程序化改色或缺少点击位置时，使用当前选区或光标所在词，不再回退到全文。
+    private func resolvedCurrentRange() -> NSRange? {
+        let selection = selectedRange()
+        if selection.length > 0 { return clampedRange(selection) }
+        guard let length = textStorage?.length, length > 0 else { return nil }
+        let index = min(max(selection.location, 0), length - 1)
+        return wordRange(containing: index)
     }
 
-    /// 右键菜单作用范围：交互期间优先使用冻结的范围。
-    private var targetRange: NSRange {
-        frozenSelectionRange ?? currentSelectionRange
+    /// 菜单动作必须严格使用打开菜单时确定的范围；空白点击时范围为空，不能回退。
+    private func actionRange() -> NSRange? {
+        if isMenuSessionActive {
+            return clampedRange(menuTargetRange)
+        }
+        return clampedRange(menuTargetRange ?? resolvedCurrentRange())
     }
 
-    /// 在右键或调色盘交互开始时冻结当前选区，避免交互期间选区被系统清空。
-    private func freezeSelectionIfNeeded() {
-        guard frozenSelectionRange == nil else { return }
-        frozenSelectionRange = currentSelectionRange
+    private func finishMenuSession() {
+        isMenuSessionActive = false
+        menuTargetRange = nil
     }
 
-    private func clearFrozenSelection() {
-        frozenSelectionRange = nil
+    /// 右键作用范围：点在选区内沿用选区，否则作用于所点词。
+    private func formattingRange(for event: NSEvent) -> NSRange? {
+        let point = convert(event.locationInWindow, from: nil)
+        guard let index = clickedCharacterIndex(at: point) else { return nil }
+        let selection = selectedRange()
+        if selection.length > 0,
+           index >= selection.location,
+           index < NSMaxRange(selection) {
+            return clampedRange(selection)
+        }
+        return wordRange(containing: index)
+    }
+
+    /// 点击位置对应的字符下标；点击正文外的空白区域时返回 nil。
+    private func clickedCharacterIndex(at point: NSPoint) -> Int? {
+        guard let layoutManager, let container = textContainer,
+              let length = textStorage?.length, length > 0 else { return nil }
+        let containerPoint = NSPoint(
+            x: point.x - textContainerInset.width,
+            y: point.y - textContainerInset.height
+        )
+        // 用光标所在行的实际使用区域判断，避免点在某行右侧空白处时误改该行末尾文字。
+        let glyphIndex = layoutManager.glyphIndex(for: containerPoint, in: container)
+        let lineRect = layoutManager.lineFragmentUsedRect(forGlyphAt: glyphIndex, effectiveRange: nil)
+        guard lineRect.contains(containerPoint) else { return nil }
+        var fraction: CGFloat = 0
+        let index = layoutManager.characterIndex(
+            for: containerPoint,
+            in: container,
+            fractionOfDistanceBetweenInsertionPoints: &fraction
+        )
+        guard index >= 0, index < length else { return nil }
+        return index
+    }
+
+    /// 点击位置所在的词；标点和空白退化为一个完整字符，避免拆开组合字符。
+    private func wordRange(containing index: Int) -> NSRange? {
+        guard let storage = textStorage, storage.length > 0 else { return nil }
+        let string = storage.string as NSString
+        let target = min(max(index, 0), string.length - 1)
+        var result: NSRange?
+        string.enumerateSubstrings(
+            in: NSRange(location: 0, length: string.length),
+            options: [.byWords, .substringNotRequired]
+        ) { _, range, _, stop in
+            if target >= range.location, target < NSMaxRange(range) {
+                result = range
+                stop.pointee = true
+            }
+        }
+        if let result {
+            return clampedRange(result)
+        }
+        return clampedRange(string.rangeOfComposedCharacterSequence(at: target))
+    }
+
+    /// 将范围裁剪到当前正文长度内，文本被外部修改后也不会越界。
+    private func clampedRange(_ range: NSRange?) -> NSRange? {
+        guard let range, let length = textStorage?.length, length > 0 else { return nil }
+        let location = min(max(range.location, 0), length)
+        let maxLength = length - location
+        let clampedLength = min(max(range.length, 0), maxLength)
+        guard clampedLength > 0 else { return nil }
+        return NSRange(location: location, length: clampedLength)
+    }
+
+    private func isBold(in range: NSRange?) -> Bool {
+        guard let range = clampedRange(range),
+              let font = textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
+        else { return false }
+        return NSFontManager.shared.traits(of: font).contains(.boldFontMask)
     }
 
     /// 切换文字的粗体，供右键菜单与测试直接调用。
     func applyBold() {
-        let range = targetRange
-        guard range.length > 0, let storage = textStorage else { return }
+        defer { finishMenuSession() }
+        guard let range = actionRange(), let storage = textStorage else { return }
         let regular = NSFont.systemFont(ofSize: CGFloat(baseFontSize))
         let bold = NSFontManager.shared.convert(regular, toHaveTrait: .boldFontMask)
         let current = storage.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
         let isBold = current.map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false
         storage.addAttribute(.font, value: isBold ? regular : bold, range: range)
-        clearFrozenSelection()
         notifyChange()
     }
 
@@ -252,16 +376,19 @@ final class NoteTextView: NSTextView {
         applyTextColor(textColor.nsColor)
     }
 
-    /// 应用任意颜色（调色盘选择的自定义颜色也经由此处写入 RTF）。
+    /// 应用任意颜色；没有可作用文字时只更新后续输入的默认颜色。
     func applyTextColor(_ color: NSColor) {
-        applyTextColor(color, clearFrozenRange: true)
+        defer { finishMenuSession() }
+        guard let range = actionRange() else {
+            typingAttributes[.foregroundColor] = color
+            return
+        }
+        applyColor(color, to: range)
     }
 
-    private func applyTextColor(_ color: NSColor, clearFrozenRange: Bool) {
-        let range = targetRange
+    private func applyColor(_ color: NSColor, to range: NSRange) {
         guard range.length > 0, let storage = textStorage else { return }
         storage.addAttribute(.foregroundColor, value: color, range: range)
-        if clearFrozenRange { clearFrozenSelection() }
         notifyChange()
     }
 
@@ -270,35 +397,98 @@ final class NoteTextView: NSTextView {
     }
 
     @objc(applyTextColorAction:) func applyTextColorAction(_ sender: Any) {
-        guard let textColor = (sender as? NSMenuItem)?.representedObject as? TextColor else { return }
-        applyTextColor(textColor)
+        defer { finishMenuSession() }
+        guard let textColor = (sender as? NSMenuItem)?.representedObject as? TextColor,
+              let range = actionRange() else { return }
+        applyColor(textColor.nsColor, to: range)
     }
 
     /// 打开系统调色盘，选中的颜色通过 colorFromPanel: 写回正文。
     @objc(openColorPicker:) func openColorPicker(_ sender: Any) {
-        freezeSelectionIfNeeded()
+        if isColorPanelSessionActive {
+            NSColorPanel.shared.orderFrontRegardless()
+            return
+        }
+        defer { finishMenuSession() }
+        guard let range = actionRange() else { return }
+        beginColorPanelSession(with: range)
+
         let panel = NSColorPanel.shared
+        panel.hidesOnDeactivate = false
         panel.setAction(NSSelectorFromString("colorFromPanel:"))
         panel.setTarget(self)
         panel.showsAlpha = false
         panel.isContinuous = false
+        if let color = textStorage?.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor {
+            panel.color = color
+        }
         panel.orderFrontRegardless()
     }
 
     @objc(colorFromPanel:) func colorFromPanel(_ panel: NSColorPanel) {
-        // 调色盘可能多次回调，作用范围必须保持为打开面板时冻结的选区。
-        applyTextColor(panel.color, clearFrozenRange: false)
+        // 调色盘可能多次回调，作用范围始终保持为打开面板时确定的范围。
+        guard Self.activeColorPanelTarget === self,
+              let range = clampedRange(colorPanelTargetRange) else { return }
+        applyColor(panel.color, to: range)
     }
 
-    private func isSelectedTextBold() -> Bool {
-        let range = targetRange
-        guard range.length > 0,
-              let font = textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
-        else { return false }
-        return NSFontManager.shared.traits(of: font).contains(.boldFontMask)
+    // MARK: - 调色盘会话
+
+    /// 进入调色盘会话：锁定正文，直到调色盘关闭。
+    func beginColorPanelSession(with range: NSRange) {
+        guard let range = clampedRange(range) else { return }
+        if interactionStateBeforeColorPanel == nil {
+            interactionStateBeforeColorPanel = (isEditable: isEditable, isSelectable: isSelectable)
+            toolTipBeforeColorPanel = toolTip
+        }
+        colorPanelTargetRange = range
+        Self.activeColorPanelTarget = self
+        isEditable = false
+        isSelectable = false
+        toolTip = "请先关闭调色盘，再操作正文"
+    }
+
+    /// 结束调色盘会话，恢复正文交互并清除本次范围。
+    func endColorPanelSession() {
+        guard interactionStateBeforeColorPanel != nil || colorPanelTargetRange != nil else { return }
+        let targetRange = clampedRange(colorPanelTargetRange)
+        colorPanelTargetRange = nil
+
+        if let state = interactionStateBeforeColorPanel {
+            isEditable = state.isEditable
+            isSelectable = state.isSelectable
+        }
+        interactionStateBeforeColorPanel = nil
+        toolTip = toolTipBeforeColorPanel
+        toolTipBeforeColorPanel = nil
+
+        if Self.activeColorPanelTarget === self {
+            Self.activeColorPanelTarget = nil
+            let panel = NSColorPanel.shared
+            panel.setTarget(nil)
+            panel.setAction(nil)
+        }
+
+        if let targetRange {
+            selectedRange = targetRange
+        }
+    }
+
+    /// 调色盘已打开时禁止正文交互；若面板已被系统隐藏则恢复后再继续。
+    private func canInteractWithText() -> Bool {
+        guard isColorPanelSessionActive else { return true }
+        guard !NSColorPanel.shared.isVisible else { return false }
+        endColorPanelSession()
+        return true
     }
 
     private func notifyChange() {
         delegate?.textDidChange?(Notification(name: NSText.didChangeNotification, object: self))
+    }
+}
+
+extension NoteTextView: NSMenuDelegate {
+    func menuDidClose(_ menu: NSMenu) {
+        finishMenuSession()
     }
 }
