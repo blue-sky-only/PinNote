@@ -71,6 +71,60 @@ final class NoteTextSerializerTests: XCTestCase {
         XCTAssertEqual(color?.usingColorSpace(.deviceRGB), NSColor.brown.usingColorSpace(.deviceRGB))
     }
 
+    /// 复现：右键菜单弹出后选区若被系统清除，改色只能作用于打开菜单时选中的文字。
+    func testTextColorUsesSelectionCapturedWhenContextMenuOpens() throws {
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        view.configure(fontSize: 14)
+        view.applyAttributedString(
+            NSAttributedString(
+                string: "一二三四",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 14),
+                    .foregroundColor: NSColor.black,
+                ]
+            )
+        )
+        view.selectedRange = NSRange(location: 1, length: 2)
+
+        let event = try XCTUnwrap(
+            NSEvent.mouseEvent(
+                with: .rightMouseDown,
+                location: NSPoint(x: 20, y: 20),
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 0
+            )
+        )
+        let menu = try XCTUnwrap(view.menu(for: event))
+
+        // 模拟菜单交互期间 AppKit 把光标移到点击处，原选区被清空
+        view.selectedRange = NSRange(location: 0, length: 0)
+
+        let redItem = try XCTUnwrap(
+            menu.items.flatMap { $0.submenu?.items ?? [] }
+                .first { ($0.representedObject as? TextColor) == .red }
+        )
+        view.applyTextColorAction(redItem)
+
+        let rtf = try XCTUnwrap(view.rtfData())
+        let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
+
+        let selectedColor = decoded.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            selectedColor?.usingColorSpace(.deviceRGB),
+            NSColor.systemRed.usingColorSpace(.deviceRGB)
+        )
+        let outsideColor = decoded.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            outsideColor?.usingColorSpace(.deviceRGB),
+            NSColor.black.usingColorSpace(.deviceRGB)
+        )
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,

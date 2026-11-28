@@ -58,6 +58,8 @@ enum TextColor: String, CaseIterable {
 /// 便签文本视图：粘贴与拖拽只接受纯文本，但允许通过右键设置粗体和文字颜色。
 final class NoteTextView: NSTextView {
     private var baseFontSize: Double = 14
+    /// 右键菜单与调色盘交互期间冻结的作用范围，避免系统清空选区后误改全文。
+    private var frozenSelectionRange: NSRange?
 
     func configure(fontSize: Double) {
         baseFontSize = fontSize
@@ -143,7 +145,14 @@ final class NoteTextView: NSTextView {
 
     // MARK: - 右键格式菜单
 
+    override func rightMouseDown(with event: NSEvent) {
+        // 每次右键都重新冻结，避免上次未完成的菜单交互残留旧范围。
+        frozenSelectionRange = currentSelectionRange
+        super.rightMouseDown(with: event)
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
+        freezeSelectionIfNeeded()
         let menu = NSMenu()
 
         let boldTitle = isSelectedTextBold() ? "取消加粗" : "加粗"
@@ -188,11 +197,26 @@ final class NoteTextView: NSTextView {
         return menu
     }
 
-    /// 右键菜单作用范围：有选中文字时用选区，否则作用于全文。
-    private var targetRange: NSRange {
+    /// 当前选区：有选中文字时用选区，否则作用于全文。
+    private var currentSelectionRange: NSRange {
         let selected = selectedRange()
         if selected.length > 0 { return selected }
         return NSRange(location: 0, length: textStorage?.length ?? 0)
+    }
+
+    /// 右键菜单作用范围：交互期间优先使用冻结的范围。
+    private var targetRange: NSRange {
+        frozenSelectionRange ?? currentSelectionRange
+    }
+
+    /// 在右键或调色盘交互开始时冻结当前选区，避免交互期间选区被系统清空。
+    private func freezeSelectionIfNeeded() {
+        guard frozenSelectionRange == nil else { return }
+        frozenSelectionRange = currentSelectionRange
+    }
+
+    private func clearFrozenSelection() {
+        frozenSelectionRange = nil
     }
 
     /// 切换文字的粗体，供右键菜单与测试直接调用。
@@ -204,6 +228,7 @@ final class NoteTextView: NSTextView {
         let current = storage.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont
         let isBold = current.map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false
         storage.addAttribute(.font, value: isBold ? regular : bold, range: range)
+        clearFrozenSelection()
         notifyChange()
     }
 
@@ -217,6 +242,7 @@ final class NoteTextView: NSTextView {
         let range = targetRange
         guard range.length > 0, let storage = textStorage else { return }
         storage.addAttribute(.foregroundColor, value: color, range: range)
+        clearFrozenSelection()
         notifyChange()
     }
 
@@ -231,6 +257,7 @@ final class NoteTextView: NSTextView {
 
     /// 打开系统调色盘，选中的颜色通过 colorFromPanel: 写回正文。
     @objc(openColorPicker:) func openColorPicker(_ sender: Any) {
+        freezeSelectionIfNeeded()
         let panel = NSColorPanel.shared
         panel.setAction(NSSelectorFromString("colorFromPanel:"))
         panel.setTarget(self)
