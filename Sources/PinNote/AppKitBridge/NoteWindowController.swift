@@ -101,9 +101,16 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     /// 让图钉在标题栏水平居中：accessory 从红黄绿按钮之后开始，宽度取剩余空间的对称值。
     private func updatePinAccessoryWidth() {
-        let trafficRight = window.standardWindowButton(.zoomButton)?.frame.maxX ?? 72
-        let width = max(36, window.frame.width - 2 * trafficRight)
-        pinAccessory?.view.frame.size.width = width
+        guard let accessory = pinAccessory else { return }
+        // 红黄绿按钮所在的标题栏容器是 accessory 的排布参照系。
+        let zoomButton = window.standardWindowButton(.zoomButton)
+        guard let reference = zoomButton?.superview ?? window.contentView else { return }
+        let trafficRight = zoomButton.map { $0.convert($0.bounds, to: reference).maxX } ?? 72
+        let accessoryOrigin = trafficRight + 8
+        let center = reference.bounds.width / 2
+        // 起点到窗口中点的距离决定 accessory 宽度，图钉才会正好落在窗口中心。
+        let width = max(36, 2 * (center - accessoryOrigin))
+        accessory.view.frame.size.width = width
     }
 
     private func updatePinButton(isPinned: Bool) {
@@ -120,23 +127,31 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        let frame = resolvedFrame()
+        window.setFrame(frame, display: false)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
         // SwiftUI 首轮布局可能改写窗口尺寸，布局结束后恢复持久化的位置与尺寸。
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            let frame = self.viewModel.note.frame
-            self.window.setFrame(
-                NSRect(
-                    x: frame.x,
-                    y: frame.y,
-                    width: frame.width,
-                    height: frame.height
-                ),
-                display: true
-            )
+            self.window.setFrame(self.resolvedFrame(), display: true)
         }
+    }
+
+    /// 恢复窗口位置：把持久化的位置收敛到当前可见屏幕内，避免便签开到屏幕外。
+    private func resolvedFrame() -> NSRect {
+        let saved = viewModel.note.frame
+        let placement = WindowPlacement.resolve(
+            saved: saved,
+            visibleFrames: NSScreen.screens.map(\.visibleFrame)
+        )
+        return NSRect(
+            x: placement.x,
+            y: placement.y,
+            width: placement.width,
+            height: placement.height
+        )
     }
 
     func windowDidMove(_ notification: Notification) {
@@ -148,21 +163,39 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         scheduleFrameSave()
     }
 
+    /// 窗口关闭前立即落盘，避免防抖窗口内丢失位置。
+    func windowWillClose(_ notification: Notification) {
+        flushPendingFrameSave()
+    }
+
+    /// 应用退出前立即落盘。
+    func flushPendingFrameSave() {
+        saveWorkItem?.cancel()
+        saveWorkItem = nil
+        persistFrame()
+    }
+
     private func scheduleFrameSave() {
+        // 最小化时窗口框会变成 Dock 上的迷你矩形，不能把它当成真实位置写回。
+        guard !window.isMiniaturized else { return }
         saveWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            let frame = self.window.frame
-            self.viewModel.updateFrame(
-                NoteFrame(
-                    x: Double(frame.origin.x),
-                    y: Double(frame.origin.y),
-                    width: Double(frame.width),
-                    height: Double(frame.height)
-                )
-            )
+            self?.persistFrame()
         }
         saveWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: workItem)
+    }
+
+    private func persistFrame() {
+        guard !window.isMiniaturized else { return }
+        let frame = window.frame
+        viewModel.updateFrame(
+            NoteFrame(
+                x: Double(frame.origin.x),
+                y: Double(frame.origin.y),
+                width: Double(frame.width),
+                height: Double(frame.height)
+            )
+        )
     }
 }

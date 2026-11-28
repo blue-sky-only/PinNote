@@ -25,4 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
+
+    /// 退出前把防抖中的窗口位置立即落盘。
+    func applicationWillTerminate(_ notification: Notification) {
+        windowController?.flushPendingFrameSave()
+    }
 }

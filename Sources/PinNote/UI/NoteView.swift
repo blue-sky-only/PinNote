@@ -32,20 +32,23 @@ extension NoteColor {
 struct NoteView: View {
     @ObservedObject var viewModel: NoteViewModel
     @State private var showingSettings = false
+    /// 开机自启动开关状态，每次打开设置面板时重新读取，避免状态不同步。
+    @State private var loginItemEnabled = false
+    /// 等待用户在系统设置中批准。
+    @State private var loginItemNeedsApproval = false
+    /// 切换失败时提示用户。
+    @State private var loginItemError: String?
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 0) {
                 PlainTextEditor(
-                    text: Binding(
-                        get: { viewModel.note.text },
-                        set: { viewModel.setText($0, rtf: viewModel.note.textRTF) }
-                    ),
-                    rtfData: Binding(
-                        get: { viewModel.note.textRTF },
-                        set: { viewModel.setText(viewModel.note.text, rtf: $0) }
-                    ),
-                    fontSize: viewModel.note.fontSize
+                    text: viewModel.note.text,
+                    rtfData: viewModel.note.textRTF,
+                    fontSize: viewModel.note.fontSize,
+                    onChange: { text, rtf in
+                        viewModel.setText(text, rtf: rtf)
+                    }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -69,6 +72,19 @@ struct NoteView: View {
             }
         }
         .background(Color.clear)
+        .alert(
+            "开机自启动设置失败",
+            isPresented: Binding(
+                get: { loginItemError != nil },
+                set: { if !$0 { loginItemError = nil } }
+            ),
+            actions: {
+                Button("好", role: .cancel) { loginItemError = nil }
+            },
+            message: {
+                Text(loginItemError ?? "")
+            }
+        )
     }
 
     private var separator: some View {
@@ -133,18 +149,39 @@ struct NoteView: View {
             Toggle(
                 "开机自启动",
                 isOn: Binding(
-                    get: { LoginItemService.shared.isEnabled() },
+                    get: { loginItemEnabled },
                     set: { enabled in
-                        do {
-                            try LoginItemService.shared.setEnabled(enabled)
-                        } catch {
-                            NSLog("PinNote 设置开机自启动失败: \(error.localizedDescription)")
-                        }
+                        toggleLoginItem(enabled)
                     }
                 )
             )
+            if loginItemNeedsApproval {
+                Text("已在登录项中登记，还需到「系统设置 → 通用 → 登录项与扩展」中批准。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(16)
         .frame(width: 220)
+        .onAppear(perform: refreshLoginItemState)
+    }
+
+    /// 读取登录项真实状态：用户可能在系统设置里批准过，开关要跟着更新。
+    private func refreshLoginItemState() {
+        let state = LoginItemService.shared.state
+        loginItemEnabled = state != .disabled
+        loginItemNeedsApproval = state == .requiresApproval
+    }
+
+    /// 切换开机自启动；失败时把错误告诉用户，而不是只写日志。
+    private func toggleLoginItem(_ enabled: Bool) {
+        do {
+            try LoginItemService.shared.setEnabled(enabled)
+            loginItemError = nil
+        } catch {
+            loginItemError = "设置开机自启动失败：\(error.localizedDescription)"
+        }
+        refreshLoginItemState()
     }
 }
