@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 // 生成 PinNote 的 macOS 应用图标：暖黄便签 + 蓝色图钉 + 三条文字线。
 // 用法：swift Scripts/generate_icon.swift
-// 产物：Resources/PinNoteAppIcon.icns（同时保留临时 PinNote.iconset 便于检查单张 PNG）。
+// 产物：Resources/PinNoteRoundIcon.icns（同时保留临时 PinNote.iconset 便于检查单张 PNG）。
 
 let repoRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()   // Scripts
@@ -45,8 +45,12 @@ func renderMaster() -> CGImage {
         fatalError("无法创建绘图上下文")
     }
 
-    // 1. 满幅不透明暖黄渐变。 macOS 会自行把应用图标裁成圆角方形；
-    //    若图片四角透明，Dock 会在透明处垫上默认灰色底，小尺寸下看起来像默认图标。
+    // 1. 圆角方形底与暖黄渐变。四角保持透明，让 macOS 在 Dock 中显示系统圆角形状。
+    context.saveGState()
+    context.addPath(
+        roundedPath(CGRect(x: 0, y: 0, width: canvas, height: canvas), radius: 0.22)
+    )
+    context.clip()
     context.setFillColor(CGColor(red: 1.00, green: 0.93, blue: 0.62, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: canvas, height: canvas))
     let colors = [
@@ -64,6 +68,7 @@ func renderMaster() -> CGImage {
         end: point(0.84, 0.98),
         options: []
     )
+    context.restoreGState()
 
     // 2. 中央便签纸，带轻微阴影和右下折角。
     let noteFrame = rect(0.17, 0.16, 0.66, 0.65)
@@ -178,7 +183,7 @@ for (name, pixels) in entries {
 
 let resources = repoRoot.appendingPathComponent("Resources", isDirectory: true)
 try? FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-let icns = resources.appendingPathComponent("PinNoteAppIcon.icns")
+let icns = resources.appendingPathComponent("PinNoteRoundIcon.icns")
 try? FileManager.default.removeItem(at: icns)
 
 let process = Process()
