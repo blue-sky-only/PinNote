@@ -125,6 +125,59 @@ final class NoteTextSerializerTests: XCTestCase {
         )
     }
 
+    /// 复现：调色盘连续多次改色时，后续回调不能回退到全文（调色盘交互会清空选区）。
+    func testColorPanelRepeatedChangesStayWithinOriginalSelection() throws {
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        view.configure(fontSize: 14)
+        view.applyAttributedString(
+            NSAttributedString(
+                string: "一二三四",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 14),
+                    .foregroundColor: NSColor.black,
+                ]
+            )
+        )
+        view.selectedRange = NSRange(location: 1, length: 2)
+
+        let event = try XCTUnwrap(
+            NSEvent.mouseEvent(
+                with: .rightMouseDown,
+                location: NSPoint(x: 20, y: 20),
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 0
+            )
+        )
+        _ = try XCTUnwrap(view.menu(for: event))
+
+        let panel = NSColorPanel.shared
+        panel.color = .red
+        view.colorFromPanel(panel)
+        // 调色盘面板交互会让正文失去焦点、原选区被清空
+        view.selectedRange = NSRange(location: 0, length: 0)
+        panel.color = .blue
+        view.colorFromPanel(panel)
+
+        let rtf = try XCTUnwrap(view.rtfData())
+        let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
+
+        let untouchedColor = decoded.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            untouchedColor?.usingColorSpace(.deviceRGB),
+            NSColor.black.usingColorSpace(.deviceRGB)
+        )
+        let selectedColor = decoded.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            selectedColor?.usingColorSpace(.deviceRGB),
+            NSColor.blue.usingColorSpace(.deviceRGB)
+        )
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,
