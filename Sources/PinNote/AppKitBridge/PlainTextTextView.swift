@@ -17,7 +17,7 @@ enum NoteTextSerializer {
             string: fallbackText,
             attributes: [
                 .font: NSFont.systemFont(ofSize: CGFloat(fontSize)),
-                .foregroundColor: NSColor.labelColor,
+                .foregroundColor: NSColor.black,
             ]
         )
     }
@@ -25,6 +25,7 @@ enum NoteTextSerializer {
 
 /// 右键菜单可设置的文字颜色。
 enum TextColor: String, CaseIterable {
+    case black
     case primary
     case red
     case blue
@@ -34,6 +35,7 @@ enum TextColor: String, CaseIterable {
 
     var displayName: String {
         switch self {
+        case .black: return "黑色"
         case .primary: return "默认"
         case .red: return "红色"
         case .blue: return "蓝色"
@@ -45,6 +47,7 @@ enum TextColor: String, CaseIterable {
 
     var nsColor: NSColor {
         switch self {
+        case .black: return .black
         case .primary: return .labelColor
         case .red: return .systemRed
         case .blue: return .systemBlue
@@ -74,7 +77,7 @@ final class NoteTextView: NSTextView {
         textContainerInset = NSSize(width: 10, height: 6)
         typingAttributes = [
             .font: NSFont.systemFont(ofSize: CGFloat(fontSize)),
-            .foregroundColor: NSColor.labelColor,
+            .foregroundColor: NSColor.black,
         ]
         registerForDraggedTypes([NSPasteboard.PasteboardType.string])
     }

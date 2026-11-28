@@ -49,6 +49,12 @@ final class NoteTextSerializerTests: XCTestCase {
         XCTAssertEqual(color?.usingColorSpace(.deviceRGB), NSColor.systemRed.usingColorSpace(.deviceRGB))
     }
 
+    func testBlackTextColorOptionExists() {
+        XCTAssertTrue(TextColor.allCases.map(\.displayName).contains("黑色"))
+        let black = TextColor.allCases.first { $0.displayName == "黑色" }
+        XCTAssertNotNil(black)
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,
