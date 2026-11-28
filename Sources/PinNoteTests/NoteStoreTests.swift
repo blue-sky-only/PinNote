@@ -46,6 +46,19 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertEqual(NoteStore(directoryURL: directoryURL).load(), Note())
     }
 
+    /// 配置文件损坏时必须保留原件，避免用户数据被默认值覆盖后无法找回。
+    func testCorruptedFileIsBackedUpBeforeFallback() throws {
+        let fileURL = directoryURL.appendingPathComponent("note.json")
+        let original = Data("not a json".utf8)
+        try original.write(to: fileURL)
+
+        _ = NoteStore(directoryURL: directoryURL).load()
+
+        let backupURL = directoryURL.appendingPathComponent("note.json.corrupted")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupURL.path))
+        XCTAssertEqual(try Data(contentsOf: backupURL), original)
+    }
+
     func testPartialJSONUsesDefaultValues() throws {
         let data = Data(#"{"text":"仅文本"}"#.utf8)
 

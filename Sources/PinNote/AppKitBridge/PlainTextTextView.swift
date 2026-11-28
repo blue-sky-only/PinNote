@@ -62,17 +62,15 @@ final class NoteTextView: NSTextView {
     private var menuTargetRange: NSRange?
     /// 是否处于右键菜单会话；用于区分“作用范围为 nil”和“没有打开菜单”。
     private var isMenuSessionActive = false
-    /// 本次调色盘会话的作用范围，调色盘关闭前保持不变。
+    /// 本次调色盘会话的作用范围，可能为空（空白处打开调色盘时只影响后续输入）。
     private var colorPanelTargetRange: NSRange?
+    /// 调色盘会话是否处于激活状态；作用范围为空时会话依然成立。
+    private var isColorPanelSessionActive = false
     /// 调色盘锁定正文前的交互状态，关闭调色盘后恢复。
     private var interactionStateBeforeColorPanel: (isEditable: Bool, isSelectable: Bool)?
     private var toolTipBeforeColorPanel: String?
     /// 当前接收调色盘回调的视图，避免共享调色盘把颜色写到旧视图。
     private static weak var activeColorPanelTarget: NoteTextView?
-
-    private var isColorPanelSessionActive: Bool {
-        colorPanelTargetRange != nil
-    }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
@@ -91,12 +89,16 @@ final class NoteTextView: NSTextView {
         isEditable = true
         isSelectable = true
         drawsBackground = false
-        isVerticallyResizable = false
+        // 正文随内容增高，滚动交给外层 NSScrollView；否则超出窗口的文字无法查看。
+        isVerticallyResizable = true
         isHorizontallyResizable = false
+        autoresizingMask = [.width]
         textContainer?.widthTracksTextView = true
+        // 容器高度必须脱离正文视图高度，否则排版会被视图高度截断，正文撑不高。
         textContainer?.heightTracksTextView = false
-        textContainer?.size = NSSize(width: 0, height: 10_000_000)
-        textContainerInset = NSSize(width: 10, height: 6)
+        textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+        // 顶部留白让开右上角的设置按钮，避免压住正文第一行。
+        textContainerInset = NSSize(width: 10, height: 20)
         typingAttributes = [
             .font: NSFont.systemFont(ofSize: CGFloat(fontSize)),
             .foregroundColor: NSColor.black,
@@ -108,6 +110,33 @@ final class NoteTextView: NSTextView {
             name: NSWindow.willCloseNotification,
             object: NSColorPanel.shared
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applicationDidResignActive),
+            name: NSApplication.didResignActiveNotification,
+            object: nil
+        )
+    }
+
+    /// 应用失去焦点时若调色盘已被隐藏，必须解锁正文，否则回来后无法输入。
+    @objc private func applicationDidResignActive() {
+        guard isColorPanelSessionActive else { return }
+        guard !NSColorPanel.shared.isVisible else { return }
+        endColorPanelSession()
+    }
+
+    /// 正文装配成滚动视图。
+    ///
+    /// 便签窗口可以缩得很小，正文必须放在滚动视图里：否则超出可见区域的文字
+    /// 既看不到也编辑不到。
+    func makeScrollView() -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        scrollView.documentView = self
+        return scrollView
     }
 
     /// 调色盘关闭后恢复正文交互并清除会话范围。
@@ -134,11 +163,15 @@ final class NoteTextView: NSTextView {
         guard fontSize != baseFontSize, let storage = textStorage else { return }
         baseFontSize = fontSize
         let range = NSRange(location: 0, length: storage.length)
-        storage.beginEditing()
+        // 先收集再统一改写：枚举属性时修改同一属性会导致部分片段被跳过。
+        var updates: [(range: NSRange, font: NSFont)] = []
         storage.enumerateAttribute(.font, in: range, options: []) { value, subRange, _ in
             let oldFont = value as? NSFont ?? NSFont.systemFont(ofSize: CGFloat(fontSize))
-            let newFont = NSFontManager.shared.convert(oldFont, toSize: CGFloat(fontSize))
-            storage.addAttribute(.font, value: newFont, range: subRange)
+            updates.append((subRange, NSFontManager.shared.convert(oldFont, toSize: CGFloat(fontSize))))
+        }
+        storage.beginEditing()
+        for update in updates {
+            storage.addAttribute(.font, value: update.font, range: update.range)
         }
         storage.endEditing()
         typingAttributes[.font] = NSFont.systemFont(ofSize: CGFloat(fontSize))
@@ -202,11 +235,14 @@ final class NoteTextView: NSTextView {
 
     override func mouseDown(with event: NSEvent) {
         guard canInteractWithText() else { return }
+        // 新的交互说明上一次右键会话已经结束，避免沿用失效的作用范围。
+        finishMenuSession()
         super.mouseDown(with: event)
     }
 
     override func keyDown(with event: NSEvent) {
         guard canInteractWithText() else { return }
+        finishMenuSession()
         super.keyDown(with: event)
     }
 
@@ -410,7 +446,8 @@ final class NoteTextView: NSTextView {
             return
         }
         defer { finishMenuSession() }
-        guard let range = actionRange() else { return }
+        // 没有作用范围时也打开调色盘，选中的颜色作为后续输入的默认颜色。
+        let range = actionRange()
         beginColorPanelSession(with: range)
 
         let panel = NSColorPanel.shared
@@ -419,7 +456,8 @@ final class NoteTextView: NSTextView {
         panel.setTarget(self)
         panel.showsAlpha = false
         panel.isContinuous = false
-        if let color = textStorage?.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor {
+        if let range,
+           let color = textStorage?.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? NSColor {
             panel.color = color
         }
         panel.orderFrontRegardless()
@@ -427,21 +465,26 @@ final class NoteTextView: NSTextView {
 
     @objc(colorFromPanel:) func colorFromPanel(_ panel: NSColorPanel) {
         // 调色盘可能多次回调，作用范围始终保持为打开面板时确定的范围。
-        guard Self.activeColorPanelTarget === self,
-              let range = clampedRange(colorPanelTargetRange) else { return }
-        applyColor(panel.color, to: range)
+        guard Self.activeColorPanelTarget === self else { return }
+        if let range = clampedRange(colorPanelTargetRange) {
+            applyColor(panel.color, to: range)
+        } else {
+            // 没有作用范围：只改后续输入的默认颜色。
+            typingAttributes[.foregroundColor] = panel.color
+        }
     }
 
     // MARK: - 调色盘会话
 
     /// 进入调色盘会话：锁定正文，直到调色盘关闭。
-    func beginColorPanelSession(with range: NSRange) {
-        guard let range = clampedRange(range) else { return }
+    /// - Parameter range: 作用范围；为空表示只改后续输入的默认颜色。
+    func beginColorPanelSession(with range: NSRange?) {
         if interactionStateBeforeColorPanel == nil {
             interactionStateBeforeColorPanel = (isEditable: isEditable, isSelectable: isSelectable)
             toolTipBeforeColorPanel = toolTip
         }
-        colorPanelTargetRange = range
+        colorPanelTargetRange = range.flatMap { clampedRange($0) }
+        isColorPanelSessionActive = true
         Self.activeColorPanelTarget = self
         isEditable = false
         isSelectable = false
@@ -450,9 +493,10 @@ final class NoteTextView: NSTextView {
 
     /// 结束调色盘会话，恢复正文交互并清除本次范围。
     func endColorPanelSession() {
-        guard interactionStateBeforeColorPanel != nil || colorPanelTargetRange != nil else { return }
+        guard isColorPanelSessionActive || interactionStateBeforeColorPanel != nil else { return }
         let targetRange = clampedRange(colorPanelTargetRange)
         colorPanelTargetRange = nil
+        isColorPanelSessionActive = false
 
         if let state = interactionStateBeforeColorPanel {
             isEditable = state.isEditable

@@ -236,6 +236,54 @@ final class NoteTextSerializerTests: XCTestCase {
         assertColor(.black, at: 0, in: view)
     }
 
+    /// 空白处打开调色盘没有作用范围，选中的颜色只影响后续输入的文字。
+    func testColorPanelWithoutRangeUpdatesDefaultTypingColor() {
+        let view = makeTextView("一二三四")
+        view.beginColorPanelSession(with: nil)
+        defer { view.endColorPanelSession() }
+
+        let panel = NSColorPanel.shared
+        panel.color = .brown
+        view.colorFromPanel(panel)
+
+        let typing = view.typingAttributes[.foregroundColor] as? NSColor
+        XCTAssertEqual(typing?.usingColorSpace(.deviceRGB), NSColor.brown.usingColorSpace(.deviceRGB))
+        // 已有文字的颜色不能被改掉。
+        assertColor(.black, at: 0, in: view)
+    }
+
+    /// 空白处点「调色盘…」也要能打开面板，不能毫无反应。
+    func testOpenColorPickerWithoutRangeStillStartsSession() {
+        let view = makeTextView("一二三四")
+        view.selectedRange = NSRange(location: 0, length: 0)
+
+        view.openColorPicker(NSMenuItem(title: "调色盘…", action: nil, keyEquivalent: ""))
+        defer {
+            view.endColorPanelSession()
+            NSColorPanel.shared.orderOut(nil)
+        }
+
+        XCTAssertFalse(view.isEditable)
+        XCTAssertEqual(view.toolTip, "请先关闭调色盘，再操作正文")
+    }
+
+    /// 字号变化后粗体与文字颜色必须保留。
+    func testFontSizeChangePreservesBoldAndColor() {
+        let view = makeTextView("测试文本")
+        view.selectedRange = NSRange(location: 0, length: 2)
+        view.applyBold()
+        view.selectedRange = NSRange(location: 2, length: 2)
+        view.applyTextColor(TextColor.red)
+
+        view.updateFontSize(24)
+
+        let font = view.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        let traits = font.map { NSFontManager.shared.traits(of: $0) } ?? []
+        XCTAssertTrue(traits.contains(.boldFontMask))
+        XCTAssertEqual(font?.pointSize, 24)
+        assertColor(.systemRed, at: 2, in: view)
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,
