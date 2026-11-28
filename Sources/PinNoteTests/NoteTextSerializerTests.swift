@@ -178,6 +178,67 @@ final class NoteTextSerializerTests: XCTestCase {
         )
     }
 
+    /// 复现：关闭调色盘后，冻结的旧选区必须释放，否则改其他文字会覆盖之前调色盘改过的文字。
+    func testColorPanelColorSurvivesColorChangeOnDifferentSelection() throws {
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        view.configure(fontSize: 14)
+        view.applyAttributedString(
+            NSAttributedString(
+                string: "一二三四",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 14),
+                    .foregroundColor: NSColor.black,
+                ]
+            )
+        )
+
+        let event = try XCTUnwrap(
+            NSEvent.mouseEvent(
+                with: .rightMouseDown,
+                location: NSPoint(x: 20, y: 20),
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 0
+            )
+        )
+        // 先选中「二三」用调色盘改成红色
+        view.selectedRange = NSRange(location: 1, length: 2)
+        let menu = try XCTUnwrap(view.menu(for: event))
+        let blueItem = try XCTUnwrap(
+            menu.items.flatMap { $0.submenu?.items ?? [] }
+                .first { ($0.representedObject as? TextColor) == .blue }
+        )
+        let panel = NSColorPanel.shared
+        panel.color = .red
+        view.colorFromPanel(panel)
+
+        // 关闭调色盘
+        NotificationCenter.default.post(name: NSColorPanel.willCloseNotification, object: panel)
+
+        // 再选中「四」点击蓝色
+        view.selectedRange = NSRange(location: 3, length: 1)
+        _ = try XCTUnwrap(view.menu(for: event))
+        view.applyTextColorAction(blueItem)
+
+        let rtf = try XCTUnwrap(view.rtfData())
+        let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
+
+        let panelColor = decoded.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            panelColor?.usingColorSpace(.deviceRGB),
+            NSColor.red.usingColorSpace(.deviceRGB)
+        )
+        let menuColor = decoded.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(
+            menuColor?.usingColorSpace(.deviceRGB),
+            NSColor.systemBlue.usingColorSpace(.deviceRGB)
+        )
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,

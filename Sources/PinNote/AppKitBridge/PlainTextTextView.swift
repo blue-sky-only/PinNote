@@ -61,6 +61,10 @@ final class NoteTextView: NSTextView {
     /// 右键菜单与调色盘交互期间冻结的作用范围，避免系统清空选区后误改全文。
     private var frozenSelectionRange: NSRange?
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     func configure(fontSize: Double) {
         baseFontSize = fontSize
         isRichText = true
@@ -79,6 +83,17 @@ final class NoteTextView: NSTextView {
             .foregroundColor: NSColor.black,
         ]
         registerForDraggedTypes([NSPasteboard.PasteboardType.string])
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(colorPanelDidClose(_:)),
+            name: NSColorPanel.willCloseNotification,
+            object: nil
+        )
+    }
+
+    /// 调色盘关闭后释放冻结范围，避免影响后续的其他格式操作。
+    @objc private func colorPanelDidClose(_ notification: Notification) {
+        clearFrozenSelection()
     }
 
     func applyAttributedString(_ attributed: NSAttributedString) {
