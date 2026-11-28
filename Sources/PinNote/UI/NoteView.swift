@@ -34,19 +34,39 @@ struct NoteView: View {
     @State private var showingSettings = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            separator
-            PlainTextEditor(
-                text: Binding(
-                    get: { viewModel.note.text },
-                    set: { viewModel.setText($0) }
-                ),
-                fontSize: viewModel.note.fontSize
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            separator
-            toolbar
+        ZStack(alignment: .topTrailing) {
+            VStack(spacing: 0) {
+                PlainTextEditor(
+                    text: Binding(
+                        get: { viewModel.note.text },
+                        set: { viewModel.setText($0, rtf: viewModel.note.textRTF) }
+                    ),
+                    rtfData: Binding(
+                        get: { viewModel.note.textRTF },
+                        set: { viewModel.setText(viewModel.note.text, rtf: $0) }
+                    ),
+                    fontSize: viewModel.note.fontSize
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                separator
+                toolbar
+            }
+
+            Button {
+                showingSettings.toggle()
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("设置")
+            .padding(.trailing, 10)
+            .padding(.top, 6)
+            .popover(isPresented: $showingSettings, arrowEdge: .bottom) {
+                settingsPopover
+            }
         }
         .background(Color.clear)
     }
@@ -55,45 +75,6 @@ struct NoteView: View {
         Rectangle()
             .fill(Color.black.opacity(0.08))
             .frame(height: 1)
-    }
-
-    /// 顶部正中的图钉，右侧是设置入口。
-    private var header: some View {
-        ZStack {
-            HStack {
-                Spacer(minLength: 0)
-                Button {
-                    viewModel.togglePin()
-                } label: {
-                    Image(systemName: viewModel.note.isPinned ? "pin.fill" : "pin")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(viewModel.note.isPinned ? .blue : .secondary)
-                        .frame(width: 28, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(viewModel.note.isPinned ? "取消置顶" : "置顶于所有普通窗口之上")
-                Spacer(minLength: 0)
-            }
-
-            HStack {
-                Spacer()
-                Button {
-                    showingSettings.toggle()
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("设置")
-                .popover(isPresented: $showingSettings, arrowEdge: .bottom) {
-                    settingsPopover
-                }
-            }
-            .padding(.trailing, 12)
-        }
-        .frame(height: 32)
     }
 
     private var toolbar: some View {

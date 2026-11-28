@@ -39,6 +39,8 @@ struct NoteFrame: Codable, Equatable {
 /// 单个便签的完整状态。
 struct Note: Codable, Equatable {
     var text: String
+    /// 带字号、粗体与文字颜色属性的 RTF 数据；旧配置没有该字段时为 nil。
+    var textRTF: Data?
     var fontSize: Double
     var color: NoteColor
     var isPinned: Bool
@@ -46,12 +48,14 @@ struct Note: Codable, Equatable {
 
     init(
         text: String = "",
+        textRTF: Data? = nil,
         fontSize: Double = 14,
         color: NoteColor = .yellow,
         isPinned: Bool = false,
         frame: NoteFrame = .default
     ) {
         self.text = text
+        self.textRTF = textRTF
         self.fontSize = fontSize
         self.color = color
         self.isPinned = isPinned
@@ -62,6 +66,7 @@ struct Note: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
+        textRTF = try container.decodeIfPresent(Data.self, forKey: .textRTF)
         fontSize = FontSizePolicy.clamp(
             try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? 14
         )

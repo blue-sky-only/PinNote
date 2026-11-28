@@ -12,9 +12,10 @@ final class NoteViewModel: ObservableObject {
         self.note = store.load()
     }
 
-    func setText(_ text: String) {
-        guard note.text != text else { return }
+    func setText(_ text: String, rtf: Data?) {
+        guard note.text != text || note.textRTF != rtf else { return }
         note.text = text
+        note.textRTF = rtf
         commit()
     }
 

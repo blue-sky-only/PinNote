@@ -29,6 +29,26 @@ final class NoteTextSerializerTests: XCTestCase {
         XCTAssertEqual(color?.usingColorSpace(.deviceRGB), NSColor.red.usingColorSpace(.deviceRGB))
     }
 
+    func testFormatMenuActionsProduceBoldAndColoredRTF() throws {
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        view.configure(fontSize: 14)
+        view.applyAttributedString(NSAttributedString(string: "测试文本"))
+
+        view.selectedRange = NSRange(location: 0, length: 2)
+        view.applyBold()
+        view.selectedRange = NSRange(location: 2, length: 2)
+        view.applyTextColor(.red)
+
+        let rtf = try XCTUnwrap(view.rtfData())
+        let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
+
+        let boldFont = decoded.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        let traits = boldFont.map { NSFontManager.shared.traits(of: $0) } ?? []
+        XCTAssertTrue(traits.contains(.boldFontMask))
+        let color = decoded.attribute(.foregroundColor, at: 2, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(color?.usingColorSpace(.deviceRGB), NSColor.systemRed.usingColorSpace(.deviceRGB))
+    }
+
     func testFallbackUsesPlainTextAndFontSize() {
         let attributed = NoteTextSerializer.attributed(
             from: nil,

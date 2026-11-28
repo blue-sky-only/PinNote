@@ -14,11 +14,12 @@ extension WindowLayer {
     }
 }
 
-/// 管理便签窗口：层级、拖动、缩放，以及位置尺寸的防抖持久化。
+/// 管理便签窗口：标题栏图钉、层级、拖动、缩放，以及位置尺寸的防抖持久化。
 final class NoteWindowController: NSObject, NSWindowDelegate {
     private let viewModel: NoteViewModel
     private let window: NSWindow
     private let hostingController: NSHostingController<NoteView>
+    private let pinButton = NSButton(frame: NSRect(x: 4, y: 4, width: 28, height: 24))
     private var saveWorkItem: DispatchWorkItem?
     private var noteObserver: AnyCancellable?
 
@@ -55,6 +56,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         window.backgroundColor = note.color.nsColor
         window.level = PinPolicy.layer(isPinned: note.isPinned).nsWindowLevel
         window.delegate = self
+        installTitlebarPin(isPinned: note.isPinned)
 
         // 用普通容器承载 SwiftUI 视图，避免 hosting 视图的 fitting size 改写窗口尺寸。
         let container = NSView(frame: contentRect)
@@ -69,7 +71,37 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             guard let self else { return }
             self.window.backgroundColor = note.color.nsColor
             self.window.level = PinPolicy.layer(isPinned: note.isPinned).nsWindowLevel
+            self.updatePinButton(isPinned: note.isPinned)
         }
+    }
+
+    private func installTitlebarPin(isPinned: Bool) {
+        pinButton.bezelStyle = .inline
+        pinButton.isBordered = false
+        pinButton.imagePosition = .imageOnly
+        pinButton.target = self
+        pinButton.action = #selector(togglePin)
+        updatePinButton(isPinned: isPinned)
+
+        let accessory = NSTitlebarAccessoryViewController()
+        let wrapper = NSView(frame: NSRect(x: 0, y: 0, width: 36, height: 32))
+        wrapper.addSubview(pinButton)
+        accessory.view = wrapper
+        accessory.layoutAttribute = .left
+        window.addTitlebarAccessoryViewController(accessory)
+    }
+
+    private func updatePinButton(isPinned: Bool) {
+        pinButton.image = NSImage(
+            systemSymbolName: isPinned ? "pin.fill" : "pin",
+            accessibilityDescription: isPinned ? "取消置顶" : "置顶"
+        )
+        pinButton.contentTintColor = isPinned ? .systemBlue : .secondaryLabelColor
+        pinButton.toolTip = isPinned ? "取消置顶" : "置顶于所有普通窗口之上"
+    }
+
+    @objc private func togglePin() {
+        viewModel.togglePin()
     }
 
     func show() {
