@@ -1,6 +1,5 @@
 # Xcode 构建产物
 build/
-PinNote.iconset/
 DerivedData/
 *.xcuserdatad/
 *.xcuserstate
@@ -9,6 +8,11 @@ DerivedData/
 *.hmap
 *.ipa
 *.xcarchive
+# 个人本地的 Xcode 状态，不应提交
+xcuserdata/
+
+# 图标生成脚本的中间产物
+PinNote.iconset/
 
 # Swift Package Manager
 .build/
@@ -21,6 +25,3 @@ Package.resolved
 # 系统文件
 .DS_Store
 *.swp
-
-# 本地配置覆盖
-xcuserdata/
