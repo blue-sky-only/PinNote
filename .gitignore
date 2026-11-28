@@ -1,5 +1,6 @@
 # Xcode 构建产物
 build/
+PinNote.iconset/
 DerivedData/
 *.xcuserdatad/
 *.xcuserstate

@@ -25,6 +25,7 @@
 		D0000000000000000000012 /* FontSizePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000012 /* FontSizePolicyTests.swift */; };
 		D0000000000000000000013 /* PasteGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000013 /* PasteGuardTests.swift */; };
 		D0000000000000000000015 /* NoteTextSerializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000015 /* NoteTextSerializerTests.swift */; };
+		D0000000000000000000001F /* PinNote.icns in Resources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000016 /* PinNote.icns */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +58,7 @@
 		C00000000000000000000012 /* FontSizePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizePolicyTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000013 /* PasteGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteGuardTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000015 /* NoteTextSerializerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextSerializerTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000016 /* PinNote.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = PinNote.icns; sourceTree = "<group>"; };
 		C00000000000000000000020 /* PinNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PinNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00000000000000000000021 /* PinNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -83,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				E00000000000000000000002 /* Sources */,
+				E0000000000000000000000A /* Resources */,
 				E00000000000000000000009 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -161,6 +164,15 @@
 			path = PinNoteTests;
 			sourceTree = "<group>";
 		};
+		E0000000000000000000000A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C00000000000000000000016 /* PinNote.icns */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		E00000000000000000000009 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -179,6 +191,7 @@
 			buildPhases = (
 				F00000000000000000000001 /* Sources */,
 				F00000000000000000000002 /* Frameworks */,
+				F00000000000000000000003 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -243,6 +256,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F00000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0000000000000000000001F /* PinNote.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		F00000000000000000000001 /* Sources */ = {
