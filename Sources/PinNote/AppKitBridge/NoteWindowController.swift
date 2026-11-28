@@ -20,6 +20,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let hostingController: NSHostingController<NoteView>
     private let pinButton = NSButton(frame: NSRect(x: 4, y: 4, width: 28, height: 24))
+    private var pinAccessory: NSTitlebarAccessoryViewController?
     private var saveWorkItem: DispatchWorkItem?
     private var noteObserver: AnyCancellable?
 
@@ -84,11 +85,25 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         updatePinButton(isPinned: isPinned)
 
         let accessory = NSTitlebarAccessoryViewController()
-        let wrapper = NSView(frame: NSRect(x: 0, y: 0, width: 36, height: 32))
+        let wrapper = NSView(frame: NSRect(x: 0, y: 0, width: 160, height: 32))
         wrapper.addSubview(pinButton)
+        pinButton.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            pinButton.centerXAnchor.constraint(equalTo: wrapper.centerXAnchor),
+            pinButton.centerYAnchor.constraint(equalTo: wrapper.centerYAnchor),
+        ])
         accessory.view = wrapper
         accessory.layoutAttribute = .left
         window.addTitlebarAccessoryViewController(accessory)
+        pinAccessory = accessory
+        updatePinAccessoryWidth()
+    }
+
+    /// 让图钉在标题栏水平居中：accessory 从红黄绿按钮之后开始，宽度取剩余空间的对称值。
+    private func updatePinAccessoryWidth() {
+        let trafficRight = window.standardWindowButton(.zoomButton)?.frame.maxX ?? 72
+        let width = max(36, window.frame.width - 2 * trafficRight)
+        pinAccessory?.view.frame.size.width = width
     }
 
     private func updatePinButton(isPinned: Bool) {
@@ -129,6 +144,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowDidResize(_ notification: Notification) {
+        updatePinAccessoryWidth()
         scheduleFrameSave()
     }
 
