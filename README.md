@@ -61,7 +61,19 @@
 
 ## 构建与运行
 
-系统要求：macOS 13 及以上、Xcode 15 及以上（本项目在 macOS 26.7 / Xcode 27.2 下验证）。
+### 构建环境
+
+| 项目 | 版本 |
+| :--- | :--- |
+| 操作系统 | macOS 26.7.1（Build 25G241） |
+| 开发工具 | Xcode 27.2（Build 27B52） |
+| 编译器 | Apple Swift 6.4.2（swiftlang-6.4.2.1.9 / clang 2100.4.1.1） |
+| 目标架构 | Apple Silicon（arm64） |
+| Swift 语言版本 | 5.0（工程设置 `SWIFT_VERSION`） |
+| 最低部署目标 | macOS 13.0（`MACOSX_DEPLOYMENT_TARGET`） |
+| 签名 | 默认关闭；发布版本建议 ad-hoc 签名（`CODE_SIGN_IDENTITY="-"`） |
+
+运行环境要求 macOS 13 及以上、Xcode 15 及以上即可。
 
 ### 在 Xcode 中运行
 
@@ -204,3 +216,7 @@ PinNote/
 
 - 便签数据保存在当前用户目录，不上传网络。
 - 卸载时先关闭开机自启动并删除 `/Applications/PinNote.app`；如需清除便签数据，再删除 `~/Library/Application Support/PinNote/`。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE) 开源，版权人写作 PinNote contributors。
