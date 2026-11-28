@@ -6,7 +6,8 @@
 
 - 便签默认以普通窗口显示；标题栏中与红黄绿按钮同一排、水平居中的图钉可切换置顶：点击后窗口层级变为 `floating`（位于所有普通应用窗口之上，不遮挡菜单栏与系统弹窗），再次点击恢复普通层级。
 - 可输入文字，正文从顶部开始排布；底部 `A-` / `A+` 调节字号（默认 14，范围 12–48，步进 2），调节时保留已有粗体与文字颜色。
-- 在正文上右键可选择「加粗」和「文字颜色」（黑、红、蓝、绿、橙、紫，以及末尾「调色盘…」自定义任意颜色）；未选中文字时作用于全文，选中文字时只作用于选区。格式以 RTF 随便签一起持久化。
+- 在正文上右键可选择「加粗」和「文字颜色」（黑、红、蓝、绿、橙、紫，以及末尾「调色盘…」自定义任意颜色）；右键点在选区内时作用于选区，否则只作用于所点的词，点击正文外空白处不修改文字。格式以 RTF 随便签一起持久化。
+- 调色盘打开期间正文暂时锁定，不可点击、选择、输入、粘贴或拖入；必须先关闭调色盘才能继续操作，避免调色盘与右键菜单的改色范围互相覆盖。
 - 底部五色色块切换便签背景色（黄、粉、蓝、绿、灰），背景始终不透明且标题栏、正文、工具栏同色。
 - 粘贴板仅放行纯文本：图片、文件、富文本等附件无法粘贴或拖入便签；右键格式菜单不会引入附件。
 - 窗口可拖动、可调整大小；文本内容、字号、颜色、置顶状态与窗口位置尺寸实时保存到 `~/Library/Application Support/PinNote/note.json`。
@@ -16,12 +17,62 @@
 
 环境：macOS 13 及以上、Xcode 15 及以上（本项目在 macOS 26.7 / Xcode 27.2 下验证）。
 
-```bash
-# 构建
-xcodebuild -project PinNote.xcodeproj -scheme PinNote \
-  -destination 'platform=macOS' build
+### 在 Xcode 中开发运行
 
-# 运行单元测试
+1. 双击打开 `PinNote.xcodeproj`。
+2. 选择 `PinNote` scheme 和 `My Mac`。
+3. 按 `Cmd+B` 构建，按 `Cmd+R` 运行。
+
+这种方式适合开发调试，构建产物位于 DerivedData，不建议用来配置开机自启动。
+
+### 构建可安装的 Release 应用
+
+项目默认关闭了代码签名（`CODE_SIGNING_ALLOWED = NO`）。为了让系统登录项（`SMAppService`）稳定工作，推荐在构建时使用 ad-hoc 签名。如果本机已配置 Apple 开发者账号，也可以在 Xcode 中为 `PinNote` target 配置 Signing Team 后再构建。
+
+```bash
+xcodebuild -project PinNote.xcodeproj -scheme PinNote \
+  -configuration Release \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGN_IDENTITY="-" \
+  build
+```
+
+构建产物位于：
+
+```text
+build/Build/Products/Release/PinNote.app
+```
+
+安装到「应用程序」目录：
+
+```bash
+# 先退出正在运行的 PinNote
+osascript -e 'quit app "PinNote"' 2>/dev/null || true
+
+# 覆盖安装
+rm -rf "/Applications/PinNote.app"
+ditto "build/Build/Products/Release/PinNote.app" "/Applications/PinNote.app"
+
+# 确认签名有效
+codesign --verify --verbose=2 "/Applications/PinNote.app"
+
+# 启动
+open "/Applications/PinNote.app"
+```
+
+如果提示权限不足，请在 `rm` 和 `ditto` 命令前加 `sudo`。
+
+如果使用了不带签名参数的 `xcodebuild`，可以在安装后补签：
+
+```bash
+codesign --force --sign - "/Applications/PinNote.app"
+codesign --verify --verbose=2 "/Applications/PinNote.app"
+```
+
+### 运行单元测试
+
+```bash
 xcodebuild -project PinNote.xcodeproj -scheme PinNote \
   -destination 'platform=macOS' test
 ```
@@ -68,8 +119,44 @@ xattr -d com.apple.FinderInfo "/Applications/PinNote.app"
 killall Dock
 ```
 
+## 开机自启动
 
-也可以直接打开 `PinNote.xcodeproj`，选择 `PinNote` scheme 运行。
+应用右上角齿轮菜单提供「开机自启动」开关，底层使用 macOS 13+ 的 `SMAppService.mainApp`，不需要额外的 helper app。首次注册时系统可能返回“需要批准”状态，因此在系统设置中手动确认属于正常流程。
+
+### 推荐步骤
+
+1. 按上一节构建 Release 版本，并使用 ad-hoc 签名。
+2. 将 `PinNote.app` 放到 `/Applications`，不要直接从 DerivedData 或项目内的 `build/` 目录启用。
+3. 从 `/Applications/PinNote.app` 启动一次。
+4. 点击右上角齿轮，打开「开机自启动」。
+5. 第一次启用后，macOS 可能要求在系统设置中手动批准：
+   - macOS 13–14：系统设置 > 通用 > 登录项 > 登录时打开
+   - macOS 15 及以上：系统设置 > 通用 > 登录项与扩展 > 登录时打开
+
+   在列表中找到 `PinNote`，将其开关打开。
+6. 重启或注销后验证是否自动启动。
+
+### 在系统设置中手动添加
+
+如果应用内开关没有生效，可以直接通过系统设置添加：
+
+1. 打开系统设置 > 通用 > 登录项与扩展（macOS 13–14 为「登录项」）。
+2. 在「登录时打开」区域点击 `+`。
+3. 选择 `/Applications/PinNote.app`。
+4. 确认 `PinNote` 的开关处于打开状态。
+
+关闭开机自启动可以任选一种方式：
+
+- 在应用内关闭齿轮菜单中的「开机自启动」开关；
+- 在系统设置登录项列表中选择 `PinNote`，点击 `-` 移除。
+
+### 常见问题
+
+- 开关自动弹回或没有效果：确认应用位于 `/Applications`、旧实例已退出，并且应用至少做过 ad-hoc 签名；然后到系统设置的登录项列表中批准。
+- 从 Xcode 直接运行：产物位于 DerivedData，路径会随构建变化，系统登录项可能无法稳定注册。配置开机自启动时请使用安装到 `/Applications` 的 Release 版本。
+- 重新构建并替换应用后：ad-hoc 签名会变化，可能需要在系统设置中重新确认，或重新打开应用内开关。
+- 登录项列表中出现多个 `PinNote`：删除旧条目，只保留 `/Applications/PinNote.app`。
+- 需要查看错误日志：在终端运行 `/Applications/PinNote.app/Contents/MacOS/PinNote`，或打开「控制台」应用并按 `PinNote` 过滤。
 
 ## 工程结构
 
@@ -104,9 +191,10 @@ Sources/PinNoteTests/               XCTest 单元测试
 2. 实现 `Core/` 中对应模块使测试通过；
 3. 每个阶段分别提交 git 记录。
 
-当前测试用例覆盖：配置存取与损坏回退、缺省字段兼容、图钉状态切换与层级映射、字号边界与步进、粘贴板类型白名单与附件占位符清理、富文本 RTF 往返、右键格式动作生成的粗体与颜色。
+当前测试用例覆盖：配置存取与损坏回退、缺省字段兼容、图钉状态切换与层级映射、字号边界与步进、粘贴板类型白名单与附件占位符清理、富文本 RTF 往返、右键格式动作生成的粗体与颜色、右键按点击位置定位作用范围、调色盘会话锁定与范围越界校验。
 
 ## 说明
 
-- 开机自启动要求应用以正式 `.app` 形式安装（建议放入「应用程序」目录）；从 DerivedData 直接运行的未签名调试版本可能返回 `notFound`，属于系统限制而非功能缺陷。
+- 开机自启动依赖应用安装位置和代码签名，具体要求与排查步骤见上文「开机自启动」。
 - 便签数据保存在当前用户目录，不上传网络。
+- 卸载时先关闭开机自启动并删除 `/Applications/PinNote.app`；如需清除便签数据，再删除 `~/Library/Application Support/PinNote/`。
