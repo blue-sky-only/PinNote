@@ -37,7 +37,7 @@ final class NoteTextSerializerTests: XCTestCase {
         view.selectedRange = NSRange(location: 0, length: 2)
         view.applyBold()
         view.selectedRange = NSRange(location: 2, length: 2)
-        view.applyTextColor(.red)
+        view.applyTextColor(TextColor.red)
 
         let rtf = try XCTUnwrap(view.rtfData())
         let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
@@ -53,6 +53,22 @@ final class NoteTextSerializerTests: XCTestCase {
         XCTAssertTrue(TextColor.allCases.map(\.displayName).contains("黑色"))
         let black = TextColor.allCases.first { $0.displayName == "黑色" }
         XCTAssertNotNil(black)
+    }
+
+    func testDefaultColorOptionIsRemoved() {
+        XCTAssertFalse(TextColor.allCases.map(\.displayName).contains("默认"))
+    }
+
+    func testCustomColorFromPickerRoundTrips() throws {
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        view.configure(fontSize: 14)
+        view.applyAttributedString(NSAttributedString(string: "自定义颜色"))
+        view.applyTextColor(NSColor.brown)
+
+        let rtf = try XCTUnwrap(view.rtfData())
+        let decoded = NoteTextSerializer.attributed(from: rtf, fallbackText: "", fontSize: 14)
+        let color = decoded.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        XCTAssertEqual(color?.usingColorSpace(.deviceRGB), NSColor.brown.usingColorSpace(.deviceRGB))
     }
 
     func testFallbackUsesPlainTextAndFontSize() {

@@ -26,7 +26,6 @@ enum NoteTextSerializer {
 /// 右键菜单可设置的文字颜色。
 enum TextColor: String, CaseIterable {
     case black
-    case primary
     case red
     case blue
     case green
@@ -36,7 +35,6 @@ enum TextColor: String, CaseIterable {
     var displayName: String {
         switch self {
         case .black: return "黑色"
-        case .primary: return "默认"
         case .red: return "红色"
         case .blue: return "蓝色"
         case .green: return "绿色"
@@ -48,7 +46,6 @@ enum TextColor: String, CaseIterable {
     var nsColor: NSColor {
         switch self {
         case .black: return .black
-        case .primary: return .labelColor
         case .red: return .systemRed
         case .blue: return .systemBlue
         case .green: return .systemGreen
@@ -169,6 +166,14 @@ final class NoteTextView: NSTextView {
             item.representedObject = textColor
             submenu.addItem(item)
         }
+        submenu.addItem(.separator())
+        let pickerItem = NSMenuItem(
+            title: "调色盘…",
+            action: #selector(openColorPicker(_:)),
+            keyEquivalent: ""
+        )
+        pickerItem.target = self
+        submenu.addItem(pickerItem)
         colorItem.submenu = submenu
 
         menu.addItem(.separator())
@@ -204,9 +209,14 @@ final class NoteTextView: NSTextView {
 
     /// 设置文字颜色，供右键菜单与测试直接调用。
     func applyTextColor(_ textColor: TextColor) {
+        applyTextColor(textColor.nsColor)
+    }
+
+    /// 应用任意颜色（调色盘选择的自定义颜色也经由此处写入 RTF）。
+    func applyTextColor(_ color: NSColor) {
         let range = targetRange
         guard range.length > 0, let storage = textStorage else { return }
-        storage.addAttribute(.foregroundColor, value: textColor.nsColor, range: range)
+        storage.addAttribute(.foregroundColor, value: color, range: range)
         notifyChange()
     }
 
@@ -217,6 +227,20 @@ final class NoteTextView: NSTextView {
     @objc(applyTextColorAction:) func applyTextColorAction(_ sender: Any) {
         guard let textColor = (sender as? NSMenuItem)?.representedObject as? TextColor else { return }
         applyTextColor(textColor)
+    }
+
+    /// 打开系统调色盘，选中的颜色通过 colorFromPanel: 写回正文。
+    @objc(openColorPicker:) func openColorPicker(_ sender: Any) {
+        let panel = NSColorPanel.shared
+        panel.setAction(NSSelectorFromString("colorFromPanel:"))
+        panel.setTarget(self)
+        panel.showsAlpha = false
+        panel.isContinuous = false
+        panel.orderFrontRegardless()
+    }
+
+    @objc(colorFromPanel:) func colorFromPanel(_ panel: NSColorPanel) {
+        applyTextColor(panel.color)
     }
 
     private func isSelectedTextBold() -> Bool {
