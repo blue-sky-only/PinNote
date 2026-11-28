@@ -26,6 +26,49 @@ xcodebuild -project PinNote.xcodeproj -scheme PinNote \
   -destination 'platform=macOS' test
 ```
 
+## 应用图标
+
+图标由脚本生成，产物有三处：
+
+```text
+Sources/PinNote/Assets.xcassets/AppIcon.appiconset/   # asset catalog，现代图标入口
+Resources/PinNoteRoundIcon.icns                        # .icns 兜底
+PinNote.iconset/                                       # 临时中间产物（不入库）
+```
+
+重新生成：
+
+```bash
+swift Scripts/generate_icon.swift
+```
+
+### 图标尺寸必须遵循 macOS 模板
+
+macOS 应用图标模板规定：1024 画布中，内容图形只占 824（80.5%），四周留约 100px 空白，
+圆角半径约为图形边长的 21.6%。系统自带图标（备忘录、日历、设置等）都遵循该比例。
+
+脚本已按模板绘制。若把图形铺满整张画布，图标在 Dock 中会比相邻应用明显大出一圈。
+
+### 清除遗留的自定义图标标记
+
+用 `NSWorkspace.setIcon` 之类的方式给 App 包塞过自定义图标后，系统会在 App 包上留下
+`com.apple.FinderInfo` 扩展属性。只要这个属性还在，系统就会把图标当成「用户自定义图标」，
+按满幅渲染，忽略模板留白——表现就是 Dock 里的图标比别的应用大很多。
+
+安装或更新构建产物后检查并清除：
+
+```bash
+xattr -l "/Applications/PinNote.app" | grep FinderInfo
+xattr -d com.apple.FinderInfo "/Applications/PinNote.app"
+```
+
+清除后如果 Dock 仍显示旧图标，重启 Dock 即可刷新：
+
+```bash
+killall Dock
+```
+
+
 也可以直接打开 `PinNote.xcodeproj`，选择 `PinNote` scheme 运行。
 
 ## 工程结构
@@ -34,6 +77,7 @@ xcodebuild -project PinNote.xcodeproj -scheme PinNote \
 Sources/PinNote/
 ├── main.swift                    AppKit 应用入口
 ├── AppDelegate.swift              应用生命周期与依赖组装
+├── Assets.xcassets/               应用图标（AppIcon.appiconset）
 ├── Core/                          纯 Swift 业务逻辑（无 UI 依赖，可单测）
 │   ├── Note.swift                 便签模型，兼容缺失字段的旧配置
 │   ├── NoteStore.swift            JSON 本地持久化

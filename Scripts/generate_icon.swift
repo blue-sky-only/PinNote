@@ -4,14 +4,27 @@ import ImageIO
 import UniformTypeIdentifiers
 
 // 生成 PinNote 的 macOS 应用图标：暖黄便签 + 蓝色图钉 + 三条文字线。
+// 图形尺寸遵循 macOS 应用图标模板（1024 画布中内容占 824），保证在 Dock 中
+// 与系统图标及其他应用视觉大小一致。
 // 用法：swift Scripts/generate_icon.swift
 // 产物：Resources/PinNoteRoundIcon.icns（同时保留临时 PinNote.iconset 便于检查单张 PNG）。
 
 let repoRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()   // Scripts
     .deletingLastPathComponent()   // 仓库根目录
+
+// macOS 应用图标模板（1024 画布）：
+//   - 内容图形只占 824×824（约 80.5%），四周各留约 100px 空白；
+//   - 圆角为圆弧，半径约为图形边长的 21.6%。
+// 系统自带图标（备忘录、日历、设置等）与主流第三方图标都遵循该比例，
+// 满幅绘制会让图标在 Dock 中明显比相邻应用大出一圈。
 let masterSize = 1024
-let canvas = CGFloat(masterSize)
+let contentSize = 824
+let contentInset = (masterSize - contentSize) / 2
+let cornerRadiusRatio = 0.216
+
+// 绘图比例坐标基准：内容图形边长。
+let canvas = CGFloat(contentSize)
 
 func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
     // 参数使用左上角为原点的比例坐标，转换为 CoreGraphics 的左下角坐标系。
@@ -31,12 +44,12 @@ func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
     )
 }
 
-func renderMaster() -> CGImage {
+func renderArtwork() -> CGImage {
     let space = CGColorSpaceCreateDeviceRGB()
     guard let context = CGContext(
         data: nil,
-        width: masterSize,
-        height: masterSize,
+        width: contentSize,
+        height: contentSize,
         bitsPerComponent: 8,
         bytesPerRow: 0,
         space: space,
@@ -48,7 +61,7 @@ func renderMaster() -> CGImage {
     // 1. 圆角方形底与暖黄渐变。四角保持透明，让 macOS 在 Dock 中显示系统圆角形状。
     context.saveGState()
     context.addPath(
-        roundedPath(CGRect(x: 0, y: 0, width: canvas, height: canvas), radius: 0.22)
+        roundedPath(CGRect(x: 0, y: 0, width: canvas, height: canvas), radius: cornerRadiusRatio)
     )
     context.clip()
     context.setFillColor(CGColor(red: 1.00, green: 0.93, blue: 0.62, alpha: 1))
@@ -130,6 +143,34 @@ func renderMaster() -> CGImage {
     return context.makeImage()!
 }
 
+/// 把内容图形按 macOS 图标模板留白后合成到 1024×1024 主画布。
+func renderMaster() -> CGImage {
+    let artwork = renderArtwork()
+    let space = CGColorSpaceCreateDeviceRGB()
+    guard let context = CGContext(
+        data: nil,
+        width: masterSize,
+        height: masterSize,
+        bitsPerComponent: 8,
+        bytesPerRow: 0,
+        space: space,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+        fatalError("无法创建绘图上下文")
+    }
+    context.interpolationQuality = .high
+    context.draw(
+        artwork,
+        in: CGRect(
+            x: contentInset,
+            y: contentInset,
+            width: contentSize,
+            height: contentSize
+        )
+    )
+    return context.makeImage()!
+}
+
 func downscale(_ image: CGImage, to pixels: Int) -> CGImage {
     let context = CGContext(
         data: nil,
@@ -160,10 +201,30 @@ func writePNG(_ image: CGImage, to url: URL) {
     }
 }
 
+func writeText(_ text: String, to url: URL) {
+    try? text.write(to: url, atomically: true, encoding: .utf8)
+}
+
+/// 把 iconset 文件名映射为 asset catalog 需要的「尺寸 + 倍率」。
+func assetIconSize(for name: String) -> (size: String, scale: String) {
+    switch name {
+    case "icon_16x16.png": return ("16x16", "1x")
+    case "icon_16x16@2x.png": return ("16x16", "2x")
+    case "icon_32x32.png": return ("32x32", "1x")
+    case "icon_32x32@2x.png": return ("32x32", "2x")
+    case "icon_128x128.png": return ("128x128", "1x")
+    case "icon_128x128@2x.png": return ("128x128", "2x")
+    case "icon_256x256.png": return ("256x256", "1x")
+    case "icon_256x256@2x.png": return ("256x256", "2x")
+    case "icon_512x512.png": return ("512x512", "1x")
+    default: return ("512x512", "2x")
+    }
+}
+
 let master = renderMaster()
 let iconset = repoRoot.appendingPathComponent("PinNote.iconset", isDirectory: true)
-writePNG(master, to: iconset.appendingPathComponent("master.png"))
 try? FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
+writePNG(master, to: iconset.appendingPathComponent("master.png"))
 
 let entries: [(String, Int)] = [
     ("icon_16x16.png", 16),
@@ -177,10 +238,63 @@ let entries: [(String, Int)] = [
     ("icon_512x512.png", 512),
     ("icon_512x512@2x.png", 1024),
 ]
+
+// 1. 写入 asset catalog 里的 AppIcon 集合。
+// 只有走 asset catalog（Info.plist 的 CFBundleIconName）这条「现代图标」通道，
+// macOS 才会按图标模板原样渲染；否则系统会把图形放大到铺满图标框，
+// 导致 Dock 里的图标比相邻应用明显偏大。
+let assetCatalog = repoRoot.appendingPathComponent("Sources/PinNote/Assets.xcassets", isDirectory: true)
+let appIconSet = assetCatalog.appendingPathComponent("AppIcon.appiconset", isDirectory: true)
+try? FileManager.default.createDirectory(at: appIconSet, withIntermediateDirectories: true)
+writeText(
+    """
+    {
+      "info" : {
+        "author" : "xcode",
+        "version" : 1
+      }
+    }
+
+    """,
+    to: assetCatalog.appendingPathComponent("Contents.json")
+)
+
+var iconEntries: [String] = []
+for (name, _) in entries {
+    let (size, scale) = assetIconSize(for: name)
+    iconEntries.append(
+        """
+        {
+          "filename" : "\(name)",
+          "idiom" : "mac",
+          "scale" : "\(scale)",
+          "size" : "\(size)"
+        }
+        """
+    )
+}
+writeText(
+    """
+    {
+      "images" : [
+    \(iconEntries.joined(separator: ",\n"))  ],
+      "info" : {
+        "author" : "xcode",
+        "version" : 1
+      }
+    }
+
+    """,
+    to: appIconSet.appendingPathComponent("Contents.json")
+)
+
 for (name, pixels) in entries {
-    writePNG(downscale(master, to: pixels), to: iconset.appendingPathComponent(name))
+    let image = downscale(master, to: pixels)
+    writePNG(image, to: iconset.appendingPathComponent(name))
+    writePNG(image, to: appIconSet.appendingPathComponent(name))
 }
 
+// 2. 同时产出 .icns，作为 asset catalog 缺失时的兜底。
 let resources = repoRoot.appendingPathComponent("Resources", isDirectory: true)
 try? FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
 let icns = resources.appendingPathComponent("PinNoteRoundIcon.icns")
@@ -195,3 +309,4 @@ guard process.terminationStatus == 0 else {
     fatalError("iconutil 生成失败")
 }
 print("已生成 \(icns.path)")
+print("已生成 \(appIconSet.path)")
