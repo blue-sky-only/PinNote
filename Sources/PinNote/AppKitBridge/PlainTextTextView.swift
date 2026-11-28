@@ -239,10 +239,14 @@ final class NoteTextView: NSTextView {
 
     /// 应用任意颜色（调色盘选择的自定义颜色也经由此处写入 RTF）。
     func applyTextColor(_ color: NSColor) {
+        applyTextColor(color, clearFrozenRange: true)
+    }
+
+    private func applyTextColor(_ color: NSColor, clearFrozenRange: Bool) {
         let range = targetRange
         guard range.length > 0, let storage = textStorage else { return }
         storage.addAttribute(.foregroundColor, value: color, range: range)
-        clearFrozenSelection()
+        if clearFrozenRange { clearFrozenSelection() }
         notifyChange()
     }
 
@@ -267,7 +271,8 @@ final class NoteTextView: NSTextView {
     }
 
     @objc(colorFromPanel:) func colorFromPanel(_ panel: NSColorPanel) {
-        applyTextColor(panel.color)
+        // 调色盘可能多次回调，作用范围必须保持为打开面板时冻结的选区。
+        applyTextColor(panel.color, clearFrozenRange: false)
     }
 
     private func isSelectedTextBold() -> Bool {
