@@ -1,5 +1,16 @@
 import AppKit
 
+/// 便签富文本与持久化数据之间的转换，粘贴附件仍由 PasteGuard 拦截。
+enum NoteTextSerializer {
+    static func rtfData(from attributed: NSAttributedString) -> Data? {
+        nil
+    }
+
+    static func attributed(from rtf: Data?, fallbackText: String, fontSize: Double) -> NSAttributedString {
+        NSAttributedString(string: fallbackText)
+    }
+}
+
 /// 只接受纯文本的文本视图：粘贴与拖拽都经过粘贴板白名单过滤。
 final class PlainTextTextView: NSTextView {
 

@@ -24,6 +24,7 @@
 		D0000000000000000000011 /* PinPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000011 /* PinPolicyTests.swift */; };
 		D0000000000000000000012 /* FontSizePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000012 /* FontSizePolicyTests.swift */; };
 		D0000000000000000000013 /* PasteGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000013 /* PasteGuardTests.swift */; };
+		D0000000000000000000015 /* NoteTextSerializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000015 /* NoteTextSerializerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +56,7 @@
 		C00000000000000000000011 /* PinPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinPolicyTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000012 /* FontSizePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizePolicyTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000013 /* PasteGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteGuardTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000015 /* NoteTextSerializerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextSerializerTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000020 /* PinNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PinNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00000000000000000000021 /* PinNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -154,6 +156,7 @@
 				C00000000000000000000011 /* PinPolicyTests.swift */,
 				C00000000000000000000012 /* FontSizePolicyTests.swift */,
 				C00000000000000000000013 /* PasteGuardTests.swift */,
+				C00000000000000000000015 /* NoteTextSerializerTests.swift */,
 			);
 			path = PinNoteTests;
 			sourceTree = "<group>";
@@ -270,6 +273,7 @@
 				D0000000000000000000011 /* PinPolicyTests.swift in Sources */,
 				D0000000000000000000012 /* FontSizePolicyTests.swift in Sources */,
 				D0000000000000000000013 /* PasteGuardTests.swift in Sources */,
+				D0000000000000000000015 /* NoteTextSerializerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
