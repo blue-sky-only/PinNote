@@ -29,6 +29,22 @@ extension NoteColor {
     }
 }
 
+extension NSColor {
+    /// 便签内控件的统一前景色。
+    ///
+    /// 便签背景是五种固定的浅色，不会随系统深浅模式变化；如果用 `.secondaryLabelColor`
+    /// 这类语义色，深色模式下控件会变浅，落在浅色便签上几乎看不见。这里用固定 sRGB
+    /// 深色，保证每种背景色下都有足够对比。
+    static var noteControl: NSColor {
+        NSColor(srgbRed: 0.18, green: 0.18, blue: 0.20, alpha: 1)
+    }
+
+    /// 置顶状态的固定蓝色，用来和未置顶的深灰区分，同样不随系统外观漂移。
+    static var notePinnedControl: NSColor {
+        NSColor(srgbRed: 0.00, green: 0.42, blue: 0.85, alpha: 1)
+    }
+}
+
 struct NoteView: View {
     @ObservedObject var viewModel: NoteViewModel
     @State private var showingSettings = false
@@ -64,7 +80,7 @@ struct NoteView: View {
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(nsColor: .noteControl))
             }
             .buttonStyle(.plain)
             .help("设置")
@@ -103,6 +119,7 @@ struct NoteView: View {
             } label: {
                 Text("A-")
                     .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: .noteControl))
                     .frame(width: 26, height: 22)
             }
             .buttonStyle(.plain)
@@ -113,6 +130,7 @@ struct NoteView: View {
             } label: {
                 Text("A+")
                     .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: .noteControl))
                     .frame(width: 26, height: 22)
             }
             .buttonStyle(.plain)
@@ -131,7 +149,7 @@ struct NoteView: View {
                             .overlay(
                                 Circle()
                                     .stroke(
-                                        viewModel.note.color == color ? Color.primary : Color.clear,
+                                        viewModel.note.color == color ? Color(nsColor: .noteControl) : Color.clear,
                                         lineWidth: 2
                                     )
                             )
