@@ -118,7 +118,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             systemSymbolName: isPinned ? "pin.fill" : "pin",
             accessibilityDescription: isPinned ? "取消置顶" : "置顶"
         )
-        pinButton.contentTintColor = isPinned ? .systemBlue : .secondaryLabelColor
+        pinButton.contentTintColor = isPinned ? .notePinnedControl : .noteControl
         pinButton.toolTip = isPinned ? "取消置顶" : "置顶于所有普通窗口之上"
     }
 
