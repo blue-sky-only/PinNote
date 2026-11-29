@@ -275,7 +275,8 @@ final class NoteTextSerializerTests: XCTestCase {
         view.selectedRange = NSRange(location: 2, length: 2)
         view.applyTextColor(TextColor.red)
 
-        view.updateFontSize(24)
+        view.selectedRange = NSRange(location: 0, length: 4)
+        view.applyFontSize(24)
 
         let font = view.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
         let traits = font.map { NSFontManager.shared.traits(of: $0) } ?? []
