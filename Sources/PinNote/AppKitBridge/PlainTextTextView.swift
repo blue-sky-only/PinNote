@@ -261,7 +261,32 @@ final class NoteTextView: NSTextView {
     override func keyDown(with event: NSEvent) {
         guard canInteractWithText() else { return }
         finishMenuSession()
-        super.keyDown(with: event)
+        // 应用没有编辑菜单，系统不会把 Cmd+C / Cmd+V 翻译成 copy: / paste: 动作，
+        // 必须在正文里直接处理，否则右键菜单可用而快捷键无效。
+        switch Self.editingShortcut(for: event) {
+        case .copy:
+            copy(nil)
+        case .paste:
+            paste(nil)
+        case nil:
+            super.keyDown(with: event)
+        }
+    }
+
+    private enum EditingShortcut {
+        case copy
+        case paste
+    }
+
+    private static func editingShortcut(for event: NSEvent) -> EditingShortcut? {
+        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+              let character = event.charactersIgnoringModifiers?.lowercased()
+        else { return nil }
+        switch character {
+        case "c": return .copy
+        case "v": return .paste
+        default: return nil
+        }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
