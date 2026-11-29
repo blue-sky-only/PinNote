@@ -32,6 +32,7 @@
 		D00000000000000000000023 /* PlainTextEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000024 /* PlainTextEditorTests.swift */; };
 		D00000000000000000000024 /* FontSizeApplying.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000025 /* FontSizeApplying.swift */; };
 		D00000000000000000000025 /* FontSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000026 /* FontSizeTests.swift */; };
+		D00000000000000000000027 /* PasteShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000027 /* PasteShortcutTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +72,7 @@
 		C00000000000000000000024 /* PlainTextEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlainTextEditorTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000025 /* FontSizeApplying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizeApplying.swift; sourceTree = "<group>"; };
 		C00000000000000000000026 /* FontSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontSizeTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000027 /* PasteShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteShortcutTests.swift; sourceTree = "<group>"; };
 		C00000000000000000000020 /* PinNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PinNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00000000000000000000021 /* PinNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -178,6 +180,7 @@
 				C00000000000000000000023 /* WindowPlacementTests.swift */,
 				C00000000000000000000024 /* PlainTextEditorTests.swift */,
 				C00000000000000000000026 /* FontSizeTests.swift */,
+				C00000000000000000000027 /* PasteShortcutTests.swift */,
 			);
 			path = PinNoteTests;
 			sourceTree = "<group>";
@@ -322,6 +325,7 @@
 				D00000000000000000000022 /* WindowPlacementTests.swift in Sources */,
 				D00000000000000000000023 /* PlainTextEditorTests.swift in Sources */,
 				D00000000000000000000025 /* FontSizeTests.swift in Sources */,
+				D00000000000000000000027 /* PasteShortcutTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
