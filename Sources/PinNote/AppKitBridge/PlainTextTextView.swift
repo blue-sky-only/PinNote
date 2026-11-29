@@ -96,7 +96,8 @@ final class NoteTextView: NSTextView {
         textContainer?.widthTracksTextView = true
         // 容器高度必须脱离正文视图高度，否则排版会被视图高度截断，正文撑不高。
         textContainer?.heightTracksTextView = false
-        textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+        // 容器高度取一个足够大的有限值：用极大值会让排版出现精度问题，字形可能错位。
+        textContainer?.containerSize = NSSize(width: 0, height: 10_000_000)
         // 顶部留白让开右上角的设置按钮，避免压住正文第一行。
         textContainerInset = NSSize(width: 10, height: 20)
         typingAttributes = [
@@ -158,24 +159,41 @@ final class NoteTextView: NSTextView {
         return NoteTextSerializer.rtfData(from: storage)
     }
 
-    /// 字号变化时保留已有文字的粗体与颜色，只调整字体大小。
-    func updateFontSize(_ fontSize: Double) {
-        guard fontSize != baseFontSize, let storage = textStorage else { return }
-        baseFontSize = fontSize
-        let range = NSRange(location: 0, length: storage.length)
+    /// 把指定范围的字号改成新的字号，保留粗体等其它属性。
+    private func applyFontSize(_ size: Double, to range: NSRange) {
+        guard let storage = textStorage, range.length > 0 else { return }
         // 先收集再统一改写：枚举属性时修改同一属性会导致部分片段被跳过。
         var updates: [(range: NSRange, font: NSFont)] = []
         storage.enumerateAttribute(.font, in: range, options: []) { value, subRange, _ in
-            let oldFont = value as? NSFont ?? NSFont.systemFont(ofSize: CGFloat(fontSize))
-            updates.append((subRange, NSFontManager.shared.convert(oldFont, toSize: CGFloat(fontSize))))
+            let oldFont = value as? NSFont ?? NSFont.systemFont(ofSize: CGFloat(size))
+            updates.append((subRange, NSFontManager.shared.convert(oldFont, toSize: CGFloat(size))))
         }
         storage.beginEditing()
         for update in updates {
             storage.addAttribute(.font, value: update.font, range: update.range)
         }
         storage.endEditing()
-        typingAttributes[.font] = NSFont.systemFont(ofSize: CGFloat(fontSize))
+        invalidateDisplay(of: range)
         notifyChange()
+    }
+
+    /// 让排版与显示失效并重绘，避免残留旧字形（残影）。
+    private func invalidateDisplay(of range: NSRange) {
+        layoutManager?.invalidateDisplay(forCharacterRange: range)
+        // 先让排版完成，正文高度与字形位置才是最新的。
+        layoutManager?.ensureLayout(for: textContainer!)
+        setNeedsDisplay(bounds)
+        // 高度变化发生在下一轮，届时再整块重绘一次，避免残留旧字形。
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.needsDisplay = true
+            self.setNeedsDisplay(self.bounds)
+        }
+    }
+
+    /// 全文范围。
+    private func wholeTextRange() -> NSRange {
+        NSRange(location: 0, length: textStorage?.length ?? 0)
     }
 
     // MARK: - 附件拦截
@@ -528,6 +546,34 @@ final class NoteTextView: NSTextView {
 
     private func notifyChange() {
         delegate?.textDidChange?(Notification(name: NSText.didChangeNotification, object: self))
+    }
+}
+
+extension NoteTextView: FontSizeApplying {
+    /// 当前作用范围的字号：选区内字号一致时取该字号，否则取基准字号。
+    var currentFontSize: Double {
+        let selection = selectedRange()
+        guard selection.length > 0, let storage = textStorage else { return baseFontSize }
+        var sizes: Set<CGFloat> = []
+        storage.enumerateAttribute(.font, in: selection, options: []) { value, _, _ in
+            if let font = value as? NSFont {
+                sizes.insert(font.pointSize)
+            }
+        }
+        guard sizes.count == 1, let size = sizes.first else { return baseFontSize }
+        return Double(size)
+    }
+
+    /// 字号调节的落点：选中文字时只改选区，没有选区时改全文。
+    ///
+    /// 改完必须让排版与显示一起失效：只改属性不清屏，屏幕上会残留上一次的字形。
+    func applyFontSize(_ size: Double) {
+        baseFontSize = size
+        typingAttributes[.font] = NSFont.systemFont(ofSize: CGFloat(size))
+        let selection = selectedRange()
+        let range = selection.length > 0 ? selection : wholeTextRange()
+        guard range.length > 0 else { return }
+        applyFontSize(size, to: range)
     }
 }
 

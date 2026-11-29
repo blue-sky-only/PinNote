@@ -10,6 +10,8 @@ struct PlainTextEditor: NSViewRepresentable {
     let fontSize: Double
     /// 正文变化时一次性回调文本与 RTF，保证每次改动只写一次磁盘。
     let onChange: (String, Data?) -> Void
+    /// 注册字号调节的执行者，供工具栏的放大/缩小按钮使用。
+    let onFontSizeTargetReady: (FontSizeApplying) -> Void
 
     func makeNSView(context: Context) -> NSScrollView {
         let textView = NoteTextView(frame: .zero)
@@ -22,6 +24,7 @@ struct PlainTextEditor: NSViewRepresentable {
                 fontSize: fontSize
             )
         )
+        onFontSizeTargetReady(textView)
         return textView.makeScrollView()
     }
 
@@ -37,7 +40,6 @@ struct PlainTextEditor: NSViewRepresentable {
                 )
             )
         }
-        textView.updateFontSize(fontSize)
     }
 
     func makeCoordinator() -> Coordinator {

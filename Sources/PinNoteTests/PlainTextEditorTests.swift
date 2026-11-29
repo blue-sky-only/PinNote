@@ -35,7 +35,7 @@ final class PlainTextEditorTests: XCTestCase {
         view.layoutManager?.ensureLayout(for: container)
         let smallHeight = try XCTUnwrap(view.layoutManager?.usedRect(for: container)).height
 
-        view.updateFontSize(28)
+        view.applyFontSize(28)
         view.layoutManager?.ensureLayout(for: container)
         let largeHeight = try XCTUnwrap(view.layoutManager?.usedRect(for: container)).height
 
@@ -50,7 +50,8 @@ final class PlainTextEditorTests: XCTestCase {
             text: "",
             rtfData: nil,
             fontSize: 14,
-            onChange: { text, rtf in received.append((text, rtf)) }
+            onChange: { text, rtf in received.append((text, rtf)) },
+            onFontSizeTargetReady: { _ in }
         )
         let coordinator = editor.makeCoordinator()
         let view = makeTextView("测试文本")

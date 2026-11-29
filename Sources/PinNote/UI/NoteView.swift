@@ -48,6 +48,9 @@ struct NoteView: View {
                     fontSize: viewModel.note.fontSize,
                     onChange: { text, rtf in
                         viewModel.setText(text, rtf: rtf)
+                    },
+                    onFontSizeTargetReady: { target in
+                        viewModel.fontSizeTarget = target
                     }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
